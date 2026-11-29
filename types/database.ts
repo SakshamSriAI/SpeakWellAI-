@@ -42,6 +42,8 @@ export type ProfileRow = {
   id: string;
   display_name: string | null;
   preferred_language: PreferredLanguage;
+  preferred_difficulty?: QuestionDifficulty;
+  preferred_category?: PracticeCategory | null;
   english_proficiency_level: EnglishProficiencyLevel | null;
   created_at: string;
   updated_at: string;
@@ -51,6 +53,8 @@ export type ProfileInsert = {
   id: string;
   display_name?: string | null;
   preferred_language?: PreferredLanguage;
+  preferred_difficulty?: QuestionDifficulty;
+  preferred_category?: PracticeCategory | null;
   english_proficiency_level?: EnglishProficiencyLevel | null;
   created_at?: string;
   updated_at?: string;
@@ -59,6 +63,8 @@ export type ProfileInsert = {
 export type ProfileUpdate = {
   display_name?: string | null;
   preferred_language?: PreferredLanguage;
+  preferred_difficulty?: QuestionDifficulty;
+  preferred_category?: PracticeCategory | null;
   english_proficiency_level?: EnglishProficiencyLevel | null;
 };
 

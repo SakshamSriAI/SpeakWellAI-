@@ -169,6 +169,25 @@ export interface PracticeSessionListItem {
   isDemoData: boolean;
 }
 
+export interface UserProfile {
+  id: string;
+  email: string | null;
+  isAnonymous: boolean;
+  displayName: string | null;
+  preferredLanguage: LanguageMode;
+  preferredDifficulty: DifficultyLevel;
+  preferredCategory: PracticeCategoryId | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateProfileInput {
+  displayName?: string | null;
+  preferredLanguage?: LanguageMode;
+  preferredDifficulty?: DifficultyLevel;
+  preferredCategory?: PracticeCategoryId | null;
+}
+
 export interface EvaluateAttemptInput {
   attemptId: string;
   sessionId: string;
@@ -225,6 +244,8 @@ export interface PracticeService {
     fallbackQuestionId?: string,
   ): Promise<AttemptComparisonData>;
   listSessions(limit?: number): Promise<PracticeSessionListItem[]>;
+  getProfile(): Promise<UserProfile>;
+  updateProfile(input: UpdateProfileInput): Promise<UserProfile>;
   completeSession(sessionId: string): Promise<void>;
   getAnalysisResult(input: SubmitAttemptInput): Promise<AnalysisResult>;
   getAttemptComparison(questionId: string): Promise<AttemptComparisonData>;

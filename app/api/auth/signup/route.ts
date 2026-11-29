@@ -92,12 +92,41 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (displayName && updateData.user) {
+      if (updateData.user) {
         try {
-          await getOrCreateProfile(context.supabase, updateData.user.id);
-          await updateOwnProfile(context.supabase, updateData.user.id, {
-            display_name: displayName,
-          });
+          const existingProfile = await getOrCreateProfile(
+            context.supabase,
+            updateData.user.id,
+          );
+          const profileUpdates: Record<string, unknown> = {};
+          if (displayName) {
+            profileUpdates.display_name = displayName;
+          }
+          if (
+            body.preferences?.preferred_language &&
+            existingProfile.preferred_language === "en-IN"
+          ) {
+            profileUpdates.preferred_language = body.preferences.preferred_language;
+          }
+          if (
+            body.preferences?.preferred_difficulty &&
+            (existingProfile.preferred_difficulty ?? "beginner") === "beginner"
+          ) {
+            profileUpdates.preferred_difficulty = body.preferences.preferred_difficulty;
+          }
+          if (
+            body.preferences?.preferred_category &&
+            !existingProfile.preferred_category
+          ) {
+            profileUpdates.preferred_category = body.preferences.preferred_category;
+          }
+          if (Object.keys(profileUpdates).length > 0) {
+            await updateOwnProfile(
+              context.supabase,
+              updateData.user.id,
+              profileUpdates,
+            );
+          }
         } catch {
           // Non-fatal: metadata already holds display_name
         }
@@ -162,12 +191,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (displayName && signUpData.user && signUpData.session) {
+    if (signUpData.user && signUpData.session) {
       try {
         await getOrCreateProfile(context.supabase, signUpData.user.id);
-        await updateOwnProfile(context.supabase, signUpData.user.id, {
-          display_name: displayName,
-        });
+        const profileUpdates: Record<string, unknown> = {};
+        if (displayName) {
+          profileUpdates.display_name = displayName;
+        }
+        if (body.preferences?.preferred_language) {
+          profileUpdates.preferred_language = body.preferences.preferred_language;
+        }
+        if (body.preferences?.preferred_difficulty) {
+          profileUpdates.preferred_difficulty = body.preferences.preferred_difficulty;
+        }
+        if (body.preferences?.preferred_category) {
+          profileUpdates.preferred_category = body.preferences.preferred_category;
+        }
+        if (Object.keys(profileUpdates).length > 0) {
+          await updateOwnProfile(
+            context.supabase,
+            signUpData.user.id,
+            profileUpdates,
+          );
+        }
       } catch {
         // Non-fatal
       }

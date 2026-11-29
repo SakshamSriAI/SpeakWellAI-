@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { resetSessionClientCache } from "@/lib/practice/api-practice-service";
+import { practiceService } from "@/lib/practice/practice-service";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { sanitizeRedirectPath } from "@/lib/validations/auth";
 import type { ApiResponse } from "@/types/api";
@@ -60,11 +61,43 @@ export function AuthForm({ mode, redirectTo, oauthError }: AuthFormProps) {
     setSubmitting(true);
     try {
       const endpoint = isSignup ? "/api/auth/signup" : "/api/auth/login";
+      const localPreferences: Record<string, string> = {};
+      if (isSignup) {
+        try {
+          const lang = sessionStorage.getItem("speakwell-selected-language");
+          if (lang === "en-IN" || lang === "hi-IN" || lang === "hinglish") {
+            localPreferences.preferred_language = lang;
+          }
+          const diff = sessionStorage.getItem("speakwell-selected-difficulty");
+          if (
+            diff === "beginner" ||
+            diff === "intermediate" ||
+            diff === "advanced"
+          ) {
+            localPreferences.preferred_difficulty = diff;
+          }
+          const cat = sessionStorage.getItem("speakwell-selected-category");
+          if (cat) {
+            const matched = practiceService
+              .getCategories()
+              .find((c) => c.id === cat);
+            if (matched) {
+              localPreferences.preferred_category = matched.backendCategory;
+            }
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
       const payload = isSignup
         ? {
             ...(name.trim() ? { name: name.trim() } : {}),
             email: trimmedEmail,
             password,
+            ...(Object.keys(localPreferences).length > 0
+              ? { preferences: localPreferences }
+              : {}),
           }
         : { email: trimmedEmail, password };
 

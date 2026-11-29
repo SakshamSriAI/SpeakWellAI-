@@ -15,6 +15,8 @@ import type {
   SubmitAttemptInput,
   SubmitRecordingInput,
   TranscriptionPreview,
+  UpdateProfileInput,
+  UserProfile,
 } from "@/types/practice-ui";
 
 export const PRACTICE_CATEGORIES: PracticeCategory[] = [
@@ -436,6 +438,32 @@ export const mockPracticeService: PracticeService = {
         isDemoData: true,
       },
     ];
+  },
+  async getProfile(): Promise<UserProfile> {
+    return {
+      id: "mock-guest-id",
+      email: null,
+      isAnonymous: true,
+      displayName: null,
+      preferredLanguage: "en-IN",
+      preferredDifficulty: "beginner",
+      preferredCategory: null,
+      createdAt: "2026-11-29T00:00:00.000Z",
+      updatedAt: "2026-11-29T00:00:00.000Z",
+    };
+  },
+  async updateProfile(input: UpdateProfileInput): Promise<UserProfile> {
+    return {
+      id: "mock-guest-id",
+      email: null,
+      isAnonymous: true,
+      displayName: input.displayName ?? null,
+      preferredLanguage: input.preferredLanguage ?? "en-IN",
+      preferredDifficulty: input.preferredDifficulty ?? "beginner",
+      preferredCategory: input.preferredCategory ?? null,
+      createdAt: "2026-11-29T00:00:00.000Z",
+      updatedAt: new Date().toISOString(),
+    };
   },
   async completeSession(): Promise<void> {
     return;

@@ -12,6 +12,7 @@ import type {
   SessionStatusData,
   SpeakingEvaluationData,
   TranscriptionResultData,
+  UserProfileData,
 } from "@/types/api";
 import {
   PracticeApiError,
@@ -31,6 +32,8 @@ import {
   type StartSessionResult,
   type SubmitRecordingInput,
   type TranscriptionPreview,
+  type UpdateProfileInput,
+  type UserProfile,
 } from "@/types/practice-ui";
 import {
   getCategories,
@@ -558,6 +561,64 @@ export const apiPracticeService: PracticeService = {
         isDemoData: false,
       };
     });
+  },
+
+  async getProfile(): Promise<UserProfile> {
+    const data = await fetchWithSessionRetry<UserProfileData>("/api/profile", {
+      method: "GET",
+    });
+
+    return {
+      id: data.id,
+      email: data.email,
+      isAnonymous: data.isAnonymous,
+      displayName: data.displayName,
+      preferredLanguage: data.preferredLanguage,
+      preferredDifficulty: data.preferredDifficulty,
+      preferredCategory: data.preferredCategory
+        ? getCategoryById(data.preferredCategory).id
+        : null,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    };
+  },
+
+  async updateProfile(input: UpdateProfileInput): Promise<UserProfile> {
+    const body: Record<string, unknown> = {};
+    if (input.displayName !== undefined) {
+      body.display_name = input.displayName;
+    }
+    if (input.preferredLanguage !== undefined) {
+      body.preferred_language = input.preferredLanguage;
+    }
+    if (input.preferredDifficulty !== undefined) {
+      body.preferred_difficulty = input.preferredDifficulty;
+    }
+    if (input.preferredCategory !== undefined) {
+      body.preferred_category = input.preferredCategory
+        ? getCategoryById(input.preferredCategory).backendCategory
+        : null;
+    }
+
+    const data = await fetchWithSessionRetry<UserProfileData>("/api/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    return {
+      id: data.id,
+      email: data.email,
+      isAnonymous: data.isAnonymous,
+      displayName: data.displayName,
+      preferredLanguage: data.preferredLanguage,
+      preferredDifficulty: data.preferredDifficulty,
+      preferredCategory: data.preferredCategory
+        ? getCategoryById(data.preferredCategory).id
+        : null,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    };
   },
 
   async completeSession(sessionId: string): Promise<void> {

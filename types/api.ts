@@ -181,3 +181,15 @@ export interface PracticeSessionDetailData {
 export interface CompletePracticeSessionData {
   session: PracticeSessionSummary;
 }
+
+export interface UserProfileData {
+  id: string;
+  email: string | null;
+  isAnonymous: boolean;
+  displayName: string | null;
+  preferredLanguage: PreferredLanguage;
+  preferredDifficulty: QuestionDifficulty;
+  preferredCategory: PracticeCategory | null;
+  createdAt: string;
+  updatedAt: string;
+}

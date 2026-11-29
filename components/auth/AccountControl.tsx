@@ -67,12 +67,13 @@ export function AccountControl() {
 
     return (
       <div className="flex items-center gap-2">
-        <span
-          className="hidden max-w-[140px] truncate rounded-full border border-border-paper bg-surface-elevated/80 px-3 py-1 font-mono text-[11px] text-ink sm:inline-block"
+        <Link
+          href="/profile"
+          className="inline-flex max-w-[140px] items-center truncate rounded-full border border-border-paper bg-surface-elevated/80 px-3 py-1 font-mono text-[11px] text-ink transition-colors hover:border-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
           title={session.user.email ?? label}
         >
-          {label}
-        </span>
+          <span className="truncate">{label}</span>
+        </Link>
         <button
           type="button"
           disabled={loggingOut}
@@ -86,7 +87,13 @@ export function AccountControl() {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5 sm:gap-2">
+      <Link
+        href="/profile"
+        className="hidden md:inline-flex rounded-full px-2.5 py-1.5 font-mono text-[11px] text-ink-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
+      >
+        Preferences
+      </Link>
       <Link
         href="/login"
         className="rounded-full px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"

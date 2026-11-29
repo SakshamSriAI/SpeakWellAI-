@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  practiceCategorySchema,
+  preferredLanguageSchema,
+  questionDifficultySchema,
+} from "@/lib/validations/database";
 
 export const loginBodySchema = z
   .object({
@@ -32,6 +37,14 @@ export const signupBodySchema = z
       .string()
       .min(8, "Password must be at least 8 characters long.")
       .max(128, "Password cannot exceed 128 characters."),
+    preferences: z
+      .object({
+        preferred_language: preferredLanguageSchema.optional(),
+        preferred_difficulty: questionDifficultySchema.optional(),
+        preferred_category: practiceCategorySchema.nullable().optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

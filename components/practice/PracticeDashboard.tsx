@@ -51,11 +51,18 @@ export function PracticeDashboard() {
   const [startError, setStartError] = useState<string | null>(null);
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
+    let cancelled = false;
+
+    const init = async () => {
+      let hasLocalCat = false;
+      let hasLocalLang = false;
+      let hasLocalDiff = false;
+
       try {
         const savedCategory = sessionStorage.getItem(CATEGORY_STORAGE_KEY);
         if (savedCategory && categories.some((c) => c.id === savedCategory)) {
           setSelectedCategoryId(savedCategory as PracticeCategoryId);
+          hasLocalCat = true;
         }
         const savedLang = sessionStorage.getItem(LANGUAGE_STORAGE_KEY);
         if (
@@ -64,6 +71,7 @@ export function PracticeDashboard() {
           savedLang === "hinglish"
         ) {
           setLanguageMode(savedLang);
+          hasLocalLang = true;
         }
         const savedDiff = sessionStorage.getItem(DIFFICULTY_STORAGE_KEY);
         if (
@@ -72,14 +80,41 @@ export function PracticeDashboard() {
           savedDiff === "advanced"
         ) {
           setDifficulty(savedDiff);
+          hasLocalDiff = true;
         }
       } catch {
         // Ignore storage errors
-      } finally {
+      }
+
+      if (practiceService.mode === "api") {
+        try {
+          await practiceService.ensureGuestSession();
+          const profile = await practiceService.getProfile();
+          if (!cancelled && !profile.isAnonymous) {
+            if (!hasLocalLang) {
+              setLanguageMode(profile.preferredLanguage);
+            }
+            if (!hasLocalDiff) {
+              setDifficulty(profile.preferredDifficulty);
+            }
+            if (!hasLocalCat && profile.preferredCategory) {
+              setSelectedCategoryId(profile.preferredCategory);
+            }
+          }
+        } catch {
+          // Non-fatal: fall back to defaults and let question loader surface session errors
+        }
+      }
+
+      if (!cancelled) {
         setStorageReady(true);
       }
-    });
-    return () => cancelAnimationFrame(frame);
+    };
+
+    void init();
+    return () => {
+      cancelled = true;
+    };
   }, [categories]);
 
   useEffect(() => {

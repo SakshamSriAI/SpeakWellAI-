@@ -43,6 +43,8 @@ export const profileUpdateSchema = z
       .nullable()
       .optional(),
     preferred_language: preferredLanguageSchema.optional(),
+    preferred_difficulty: questionDifficultySchema.optional(),
+    preferred_category: practiceCategorySchema.nullable().optional(),
     english_proficiency_level: englishProficiencyLevelSchema.nullable().optional(),
   })
   .strict();
