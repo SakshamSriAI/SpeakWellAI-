@@ -369,7 +369,7 @@ export class DeepgramStreamingClient {
     const wsUrl = buildDeepgramWebSocketUrl(token.streaming);
     let socket: WebSocketLike;
     try {
-      socket = new this.WebSocketImpl(wsUrl, ["token", token.accessToken]);
+      socket = new this.WebSocketImpl(wsUrl, ["bearer", token.accessToken]);
     } catch {
       this.transitionToError({
         code: "CONNECTION_FAILED",
@@ -451,6 +451,12 @@ export class DeepgramStreamingClient {
       }
 
       const closeCode = typeof event?.code === "number" ? event.code : 1006;
+      if (typeof console !== "undefined" && typeof console.warn === "function") {
+        console.warn("[SpeakWellAI] Deepgram streaming WebSocket closed", {
+          code: closeCode,
+          reason: event?.reason || undefined,
+        });
+      }
       if (AUTH_CLOSE_CODES.has(closeCode)) {
         this.tokenData = null;
         if (!this.hasRetriedAuth) {

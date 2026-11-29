@@ -459,9 +459,9 @@ export function RecordingStudio({
             setLiveFinalTranscript(event.fullTranscript);
             setLivePartialTranscript("");
           },
-          onError: () => {
+          onError: (err) => {
             setStreamingNotice(
-              "Live preview unavailable — your audio is still recording locally.",
+              `Live preview unavailable (${err.message}) — your audio is still recording locally.`,
             );
           },
         });

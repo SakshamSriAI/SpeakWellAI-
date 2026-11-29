@@ -128,7 +128,7 @@ describe("DeepgramStreamingClient", () => {
     expect(states).toEqual(["connecting"]);
     expect(MockWebSocket.instances).toHaveLength(1);
     const ws = MockWebSocket.instances[0];
-    expect(ws.protocols).toEqual(["token", "jwt-1"]);
+    expect(ws.protocols).toEqual(["bearer", "jwt-1"]);
     expect(ws.url).toContain("model=nova-3");
     expect(ws.url).toContain("language=en-IN");
 
@@ -233,7 +233,7 @@ describe("DeepgramStreamingClient", () => {
     await vi.advanceTimersByTimeAsync(10);
 
     expect(MockWebSocket.instances).toHaveLength(2);
-    expect(MockWebSocket.instances[1].protocols).toEqual(["token", "jwt-2"]);
+    expect(MockWebSocket.instances[1].protocols).toEqual(["bearer", "jwt-2"]);
 
     MockWebSocket.instances[1].triggerClose(4001, "Invalid token");
     expect(client.getState()).toBe("error");
