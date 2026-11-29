@@ -1,11 +1,13 @@
 import type { NextRequest } from "next/server";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { evaluateTranscriptWithGemini } from "@/lib/services/gemini.service";
+import { sanitizeLiveInsightsSummary } from "@/lib/services/live-insights.service";
 import {
   getOwnedPracticeAttempt,
   getPracticeAttemptEvaluationContext,
   getSpeakingEvaluationForAttempt,
   mapSpeakingEvaluationRowToData,
+  saveAttemptLiveInsights,
   saveSpeakingEvaluation,
 } from "@/lib/services/practice.service";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -130,7 +132,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { attemptId } = validateWithSchema(evaluationRequestSchema, rawBody);
+    const { attemptId, liveInsights: rawLiveInsights } = validateWithSchema(
+      evaluationRequestSchema,
+      rawBody,
+    );
 
     // Verify ownership via RLS-enforced user client before any evaluation or admin write.
     const attempt = await getOwnedPracticeAttempt(context.supabase, user.id, attemptId);
@@ -148,6 +153,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const persistedInsights = sanitizeLiveInsightsSummary(attempt.live_insights);
+    const incomingInsights = sanitizeLiveInsightsSummary(rawLiveInsights);
+    const resolvedLiveInsights = persistedInsights ?? incomingInsights;
+    const adminSupabase = createAdminSupabaseClient();
+
+    // Persist validated live insights via service_role after RLS ownership verification
+    // so client-side roles cannot write or tamper with live_insights directly.
+    if (!persistedInsights && incomingInsights) {
+      await saveAttemptLiveInsights(
+        adminSupabase,
+        user.id,
+        attempt.id,
+        incomingInsights as unknown as Record<string, unknown>,
+      );
+    }
+
     const transcript = validateTranscriptForEvaluation(attempt.transcript);
     const attemptContext = await getPracticeAttemptEvaluationContext(
       context.supabase,
@@ -159,12 +180,13 @@ export async function POST(request: NextRequest) {
       transcript,
       promptText: attempt.prompt_text,
       category: attemptContext.category,
+      difficulty: attemptContext.difficulty,
       languageMode: attemptContext.languageMode,
       detectedLanguage: attempt.transcript_language,
       durationSeconds: attempt.duration_seconds,
+      liveInsights: resolvedLiveInsights,
     });
 
-    const adminSupabase = createAdminSupabaseClient();
     const savedRow = await saveSpeakingEvaluation(adminSupabase, user.id, {
       attempt_id: attempt.id,
       overall_score: evaluationOutput.overall_score,

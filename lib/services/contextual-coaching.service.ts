@@ -65,6 +65,7 @@ export class ContextualCoachingEngine {
   private isFrozen = false;
   private eventCounter = 0;
   private activeHint: CoachingEvent | null = null;
+  private eventHistory: CoachingEvent[] = [];
   private lastHintAtMs: number | null = null;
   private lastCategoryHintAtMs = new Map<CoachingCategory, number>();
   private lastMessage: string | null = null;
@@ -92,6 +93,7 @@ export class ContextualCoachingEngine {
     this.isFrozen = false;
     this.eventCounter = 0;
     this.activeHint = null;
+    this.eventHistory = [];
     this.lastHintAtMs = null;
     this.lastCategoryHintAtMs.clear();
     this.lastMessage = null;
@@ -112,6 +114,10 @@ export class ContextualCoachingEngine {
 
   public getActiveHint(): CoachingEvent | null {
     return this.activeHint;
+  }
+
+  public getHistory(): CoachingEvent[] {
+    return [...this.eventHistory];
   }
 
   public evaluate(input: EvaluateCoachingInput): CoachingEvent | null {
@@ -194,6 +200,7 @@ export class ContextualCoachingEngine {
     };
 
     this.activeHint = event;
+    this.eventHistory.push(event);
     this.lastHintAtMs = nowMs;
     this.lastCategoryHintAtMs.set(candidate.category, nowMs);
     this.lastMessage = candidate.message;

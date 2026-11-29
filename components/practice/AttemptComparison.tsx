@@ -123,10 +123,90 @@ export function AttemptComparison({ comparison }: AttemptComparisonProps) {
               <p className="mt-4 text-xs leading-relaxed text-ink-secondary sm:text-[13px]">
                 {item.clarityFeedback}
               </p>
+
+              {item.liveInsights &&
+                item.liveInsights.availability !== "unavailable" && (
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-border-paper/60 pt-3 font-mono text-[11px] text-ink-secondary">
+                    {item.liveInsights.estimatedWpm !== null && (
+                      <span className="rounded-full border border-border-paper bg-surface-elevated px-2.5 py-0.5">
+                        {item.liveInsights.estimatedWpm} WPM
+                      </span>
+                    )}
+                    {item.liveInsights.fillerCount !== null && (
+                      <span className="rounded-full border border-border-paper bg-surface-elevated px-2.5 py-0.5">
+                        {item.liveInsights.fillerCount} fillers
+                      </span>
+                    )}
+                    {item.liveInsights.longPauseCount !== null && (
+                      <span className="rounded-full border border-border-paper bg-surface-elevated px-2.5 py-0.5">
+                        {item.liveInsights.longPauseCount} long pauses
+                      </span>
+                    )}
+                  </div>
+                )}
             </div>
           );
         })}
       </div>
+
+      {first.liveInsights &&
+        second.liveInsights &&
+        first.liveInsights.availability !== "unavailable" &&
+        second.liveInsights.availability !== "unavailable" &&
+        first.liveInsights.wordCount >= 5 &&
+        second.liveInsights.wordCount >= 5 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-border-paper bg-bg/70 px-4 py-3 text-xs text-ink-secondary">
+            <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-deep-green uppercase">
+              DELIVERY CHANGE:
+            </span>
+            {first.liveInsights.estimatedWpm !== null &&
+              second.liveInsights.estimatedWpm !== null && (
+                <span>
+                  Speed{" "}
+                  {second.liveInsights.estimatedWpm -
+                    first.liveInsights.estimatedWpm >=
+                  0
+                    ? `+${
+                        second.liveInsights.estimatedWpm -
+                        first.liveInsights.estimatedWpm
+                      }`
+                    : second.liveInsights.estimatedWpm -
+                      first.liveInsights.estimatedWpm}{" "}
+                  WPM
+                </span>
+              )}
+            {first.liveInsights.fillerCount !== null &&
+              second.liveInsights.fillerCount !== null && (
+                <span>
+                  · Fillers{" "}
+                  {second.liveInsights.fillerCount -
+                    first.liveInsights.fillerCount >
+                  0
+                    ? `+${
+                        second.liveInsights.fillerCount -
+                        first.liveInsights.fillerCount
+                      }`
+                    : second.liveInsights.fillerCount -
+                      first.liveInsights.fillerCount}
+                </span>
+              )}
+            {first.liveInsights.longPauseCount !== null &&
+              second.liveInsights.longPauseCount !== null && (
+                <span>
+                  · Long pauses{" "}
+                  {second.liveInsights.longPauseCount -
+                    first.liveInsights.longPauseCount >
+                  0
+                    ? `+${
+                        second.liveInsights.longPauseCount -
+                        first.liveInsights.longPauseCount
+                      }`
+                    : second.liveInsights.longPauseCount -
+                      first.liveInsights.longPauseCount}
+                </span>
+              )}
+          </div>
+        )}
 
       {improvementSummary && (
         <div className="mt-5 rounded-xl border border-olive/40 bg-olive/10 p-4">

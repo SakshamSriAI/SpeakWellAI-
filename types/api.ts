@@ -165,6 +165,7 @@ export interface PracticeAttemptItem {
   transcript_language: string | null;
   attempt_number: number;
   duration_seconds: number | null;
+  live_insights?: LiveInsightsSummary | null;
   created_at: string;
   evaluation: SpeakingEvaluationData | null;
 }
@@ -262,6 +263,14 @@ export interface ProgressNextFocusItem {
   ctaLabel: string;
 }
 
+export interface ProgressDeliveryMetrics {
+  trackedAttemptCount: number;
+  averageWpm: number | null;
+  averageFillerCount: number | null;
+  averageLongPauseCount: number | null;
+  naturalPaceSharePct: number | null;
+}
+
 export interface ProgressDashboardData {
   summary: ProgressSummaryMetrics;
   scoreTrend: ProgressTrendPoint[];
@@ -278,6 +287,45 @@ export interface ProgressDashboardData {
   recentActivity: ProgressRecentActivityItem[];
   nextFocus: ProgressNextFocusItem[];
   untaggedDifficultySessionCount: number;
+  deliveryMetrics?: ProgressDeliveryMetrics | null;
+}
+
+export type LiveInsightCoachingCategory =
+  | "speaking_pace"
+  | "filler_words"
+  | "long_pauses"
+  | "sentence_flow"
+  | "positive_reinforcement";
+
+export interface LiveInsightsFillerItem {
+  word: string;
+  count: number;
+}
+
+export interface LiveInsightsCoachingEventItem {
+  category: LiveInsightCoachingCategory;
+  title: string;
+  message: string;
+  tone: "supportive" | "positive";
+  triggerReason: string;
+  timestampMs: number;
+}
+
+export interface LiveInsightsSummary {
+  schemaVersion: 1;
+  estimatedWpm: number | null;
+  isWpmEstimate: boolean;
+  pace: "Slow" | "Natural" | "Fast" | null;
+  fillerCount: number | null;
+  fillerBreakdown: LiveInsightsFillerItem[];
+  shortPauseCount: number | null;
+  longPauseCount: number | null;
+  wordCount: number;
+  durationSeconds: number | null;
+  coachingHintCount: number;
+  coachingCategories: LiveInsightCoachingCategory[];
+  coachingEvents: LiveInsightsCoachingEventItem[];
+  availability: "full" | "partial" | "unavailable";
 }
 
 export interface DeepgramStreamingConfig {

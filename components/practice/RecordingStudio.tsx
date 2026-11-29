@@ -7,6 +7,7 @@ import {
   ContextualCoachingEngine,
   type CoachingEvent,
 } from "@/lib/services/contextual-coaching.service";
+import { buildLiveInsightsSummary } from "@/lib/services/live-insights.service";
 import {
   DeepgramStreamingClient,
   type DeepgramStreamingState,
@@ -655,6 +656,21 @@ export function RecordingStudio({
         setPendingTranscription(transcribed);
       }
 
+      const snapshot = metricsTrackerRef.current.getSnapshot();
+      const coachingHistory = coachingEngineRef.current.getHistory();
+      const liveInsights =
+        snapshot.wordCount > 0 || coachingHistory.length > 0
+          ? buildLiveInsightsSummary({
+              metrics: snapshot,
+              coachingEvents: coachingHistory,
+              durationSeconds:
+                transcriptionRef.current.durationSeconds ||
+                recordedAudio?.durationSeconds ||
+                elapsedRef.current,
+              streamingAvailable: snapshot.wordCount > 0,
+            })
+          : undefined;
+
       const result = await practiceService.evaluateAttempt({
         attemptId: createdAttemptRef.current.attemptId,
         sessionId: activeSessionId,
@@ -663,6 +679,7 @@ export function RecordingStudio({
         transcript: transcriptionRef.current.transcript,
         durationSeconds: transcriptionRef.current.durationSeconds,
         detectedLanguage: transcriptionRef.current.detectedLanguage,
+        liveInsights,
       });
 
       const params = new URLSearchParams({

@@ -10,6 +10,7 @@ import {
   type AttemptComparisonData,
 } from "@/types/practice-ui";
 import { AttemptComparison } from "./AttemptComparison";
+import { LiveInsightsSection } from "./LiveInsightsSection";
 
 interface FeedbackPanelProps {
   sessionId?: string | null;
@@ -484,6 +485,14 @@ export function FeedbackPanel({
           </section>
         </div>
       </div>
+
+      {/* Live Speaking Insights & Timeline (non-demo sessions) */}
+      {!analysis.isDemoData && (
+        <LiveInsightsSection
+          liveInsights={analysis.liveInsights}
+          durationSeconds={analysis.durationSeconds}
+        />
+      )}
 
       {/* Comparison Section */}
       {showComparison && comparison && <AttemptComparison comparison={comparison} />}

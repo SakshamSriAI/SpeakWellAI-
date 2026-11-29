@@ -282,6 +282,73 @@ export function ProgressView() {
         </div>
       </section>
 
+      {data.deliveryMetrics && data.deliveryMetrics.trackedAttemptCount > 0 && (
+        <section
+          aria-label="Live delivery trends"
+          className="mt-6 rounded-2xl border border-border-paper bg-surface-elevated p-5 shadow-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.14em] text-olive uppercase">
+                DELIVERY TRENDS
+              </p>
+              <h2 className="mt-0.5 font-display text-lg font-semibold text-ink">
+                Live speaking habits
+              </h2>
+            </div>
+            <span className="font-mono text-[11px] text-ink-muted">
+              Across {data.deliveryMetrics.trackedAttemptCount} tracked{" "}
+              {data.deliveryMetrics.trackedAttemptCount === 1
+                ? "attempt"
+                : "attempts"}
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-border-paper/80 bg-bg/60 px-3.5 py-2.5">
+              <span className="font-mono text-[10px] text-ink-muted uppercase">
+                Avg Speed
+              </span>
+              <p className="mt-1 font-display text-xl font-semibold tabular-nums text-ink">
+                {data.deliveryMetrics.averageWpm !== null
+                  ? `${data.deliveryMetrics.averageWpm} WPM`
+                  : "—"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border-paper/80 bg-bg/60 px-3.5 py-2.5">
+              <span className="font-mono text-[10px] text-ink-muted uppercase">
+                Natural Pace
+              </span>
+              <p className="mt-1 font-display text-xl font-semibold tabular-nums text-deep-green">
+                {data.deliveryMetrics.naturalPaceSharePct !== null
+                  ? `${data.deliveryMetrics.naturalPaceSharePct}%`
+                  : "—"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border-paper/80 bg-bg/60 px-3.5 py-2.5">
+              <span className="font-mono text-[10px] text-ink-muted uppercase">
+                Avg Fillers
+              </span>
+              <p className="mt-1 font-display text-xl font-semibold tabular-nums text-ink">
+                {data.deliveryMetrics.averageFillerCount !== null
+                  ? data.deliveryMetrics.averageFillerCount
+                  : "—"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border-paper/80 bg-bg/60 px-3.5 py-2.5">
+              <span className="font-mono text-[10px] text-ink-muted uppercase">
+                Avg Long Pauses
+              </span>
+              <p className="mt-1 font-display text-xl font-semibold tabular-nums text-ink">
+                {data.deliveryMetrics.averageLongPauseCount !== null
+                  ? data.deliveryMetrics.averageLongPauseCount
+                  : "—"}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Score Trend + Your Next Focus */}
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <section className="rounded-2xl border border-border-paper bg-surface-elevated p-6 shadow-xs lg:col-span-2">

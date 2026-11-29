@@ -357,4 +357,68 @@ describe("Gemini evaluation service", () => {
     expect(warnCalls).not.toContain("test-gemini-secret-key");
     expect(errorCalls).not.toContain("test-gemini-secret-key");
   });
+
+  it("includes <live_delivery_insights> when liveInsights are available and omits it when unavailable", async () => {
+    const generateContent = vi.fn().mockResolvedValue({
+      text: createValidModelJson(),
+    });
+
+    await evaluateTranscriptWithGemini(
+      {
+        transcript: "I led a college robotics project and coordinated four teammates.",
+        promptText: "Tell me about a project.",
+        category: "technical_interview",
+        difficulty: "intermediate",
+        languageMode: "en-IN",
+        liveInsights: {
+          schemaVersion: 1,
+          estimatedWpm: 172,
+          isWpmEstimate: false,
+          pace: "Fast",
+          fillerCount: 3,
+          fillerBreakdown: [{ word: "um", count: 3 }],
+          shortPauseCount: 1,
+          longPauseCount: 2,
+          wordCount: 35,
+          durationSeconds: 12,
+          coachingHintCount: 1,
+          coachingCategories: ["speaking_pace"],
+          coachingEvents: [
+            {
+              category: "speaking_pace",
+              title: "Speaking tip",
+              message: "Take a breath. Slow down a little so your ideas can land.",
+              tone: "supportive",
+              triggerReason: "sustained_fast_pace",
+              timestampMs: 8000,
+            },
+          ],
+          availability: "full",
+        },
+      },
+      { client: { models: { generateContent } } },
+    );
+
+    const withInsightsPrompt = (generateContent.mock.calls[0]?.[0] as { contents: string })
+      .contents;
+    expect(withInsightsPrompt).toContain("<live_delivery_insights>");
+    expect(withInsightsPrompt).toContain("172 WPM");
+    expect(withInsightsPrompt).toContain("Detected filler words: 3 (um: 3)");
+    expect(withInsightsPrompt).toContain("sustained_fast_pace");
+
+    await evaluateTranscriptWithGemini(
+      {
+        transcript: "I led a college robotics project and coordinated four teammates.",
+        promptText: "Tell me about a project.",
+        category: "technical_interview",
+        languageMode: "en-IN",
+        liveInsights: null,
+      },
+      { client: { models: { generateContent } } },
+    );
+
+    const withoutInsightsPrompt = (generateContent.mock.calls[1]?.[0] as { contents: string })
+      .contents;
+    expect(withoutInsightsPrompt).not.toContain("<live_delivery_insights>");
+  });
 });

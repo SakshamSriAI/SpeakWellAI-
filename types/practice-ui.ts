@@ -91,6 +91,7 @@ export interface AnalysisResult {
   derivedWpm?: number | null;
   durationSeconds?: number | null;
   detectedLanguage?: string | null;
+  liveInsights?: LiveInsightsSummary | null;
   scores?: PracticeScores;
   strengths?: string[];
   clarityFeedback: string;
@@ -196,6 +197,7 @@ export interface EvaluateAttemptInput {
   transcript: string;
   durationSeconds?: number | null;
   detectedLanguage?: string | null;
+  liveInsights?: LiveInsightsSummary | null;
 }
 
 export class PracticeApiError extends Error {
@@ -218,8 +220,13 @@ export class PracticeApiError extends Error {
 }
 
 import type {
+  LiveInsightCoachingCategory,
+  LiveInsightsCoachingEventItem,
+  LiveInsightsFillerItem,
+  LiveInsightsSummary,
   ProgressCategoryBreakdownItem,
   ProgressDashboardData,
+  ProgressDeliveryMetrics,
   ProgressDifficultyBreakdownItem,
   ProgressInsightFrequency,
   ProgressNextFocusItem,
@@ -231,8 +238,13 @@ import type {
 } from "@/types/api";
 
 export type {
+  LiveInsightCoachingCategory,
+  LiveInsightsCoachingEventItem,
+  LiveInsightsFillerItem,
+  LiveInsightsSummary,
   ProgressCategoryBreakdownItem,
   ProgressDashboardData,
+  ProgressDeliveryMetrics,
   ProgressDifficultyBreakdownItem,
   ProgressInsightFrequency,
   ProgressNextFocusItem,

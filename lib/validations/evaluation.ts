@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { liveInsightsSummarySchema } from "@/lib/services/live-insights.service";
 import { ValidationError } from "@/lib/utils/errors";
 import { scoreSchema, uuidSchema } from "@/lib/validations/database";
 
@@ -9,6 +10,7 @@ export const MAX_EVALUATION_TRANSCRIPT_CHARS = 12000;
 export const evaluationRequestSchema = z
   .object({
     attemptId: uuidSchema,
+    liveInsights: liveInsightsSummarySchema.nullable().optional(),
   })
   .strict();
 

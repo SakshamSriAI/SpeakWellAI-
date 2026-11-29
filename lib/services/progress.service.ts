@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sanitizeLiveInsightsSummary } from "@/lib/services/live-insights.service";
 import type {
   ProgressCategoryBreakdownItem,
   ProgressDashboardData,
+  ProgressDeliveryMetrics,
   ProgressDifficultyBreakdownItem,
   ProgressInsightFrequency,
   ProgressNextFocusItem,
@@ -37,7 +39,9 @@ type SessionProgressRow = Pick<
 type AttemptProgressRow = Pick<
   PracticeAttemptRow,
   "id" | "session_id" | "attempt_number" | "duration_seconds" | "created_at"
->;
+> & {
+  live_insights?: Record<string, unknown> | null;
+};
 
 type EvaluationProgressRow = Pick<
   SpeakingEvaluationRow,
@@ -384,6 +388,13 @@ export function computeProgressAnalytics(input: {
     { sum: number; count: number }
   >();
 
+  const wpmSamples: number[] = [];
+  const fillerSamples: number[] = [];
+  const pauseSamples: number[] = [];
+  let naturalPaceCount = 0;
+  let paceSampleCount = 0;
+  let trackedAttemptCount = 0;
+
   for (const session of completedSessions) {
     const completedTimestamp = session.completed_at ?? session.started_at;
     const localDate = toLocalDateKey(completedTimestamp, tzOffsetMinutes);
@@ -397,6 +408,25 @@ export function computeProgressAnalytics(input: {
     let latestSessionEval: EvaluationProgressRow | null = null;
 
     for (const attempt of sessionAttempts) {
+      const insights = sanitizeLiveInsightsSummary(attempt.live_insights);
+      if (insights && insights.availability !== "unavailable") {
+        trackedAttemptCount += 1;
+        if (insights.estimatedWpm !== null) {
+          wpmSamples.push(insights.estimatedWpm);
+        }
+        if (insights.fillerCount !== null) {
+          fillerSamples.push(insights.fillerCount);
+        }
+        if (insights.longPauseCount !== null) {
+          pauseSamples.push(insights.longPauseCount);
+        }
+        if (insights.pace !== null) {
+          paceSampleCount += 1;
+          if (insights.pace === "Natural") {
+            naturalPaceCount += 1;
+          }
+        }
+      }
       if (
         typeof attempt.duration_seconds === "number" &&
         Number.isFinite(attempt.duration_seconds) &&
@@ -562,6 +592,39 @@ export function computeProgressAnalytics(input: {
     preferredCategory: input.preferredCategory,
   });
 
+  const deliveryMetrics: ProgressDeliveryMetrics | null =
+    trackedAttemptCount > 0
+      ? {
+          trackedAttemptCount,
+          averageWpm:
+            wpmSamples.length > 0
+              ? Math.round(
+                  wpmSamples.reduce((acc, v) => acc + v, 0) / wpmSamples.length,
+                )
+              : null,
+          averageFillerCount:
+            fillerSamples.length > 0
+              ? Math.round(
+                  (fillerSamples.reduce((acc, v) => acc + v, 0) /
+                    fillerSamples.length) *
+                    10,
+                ) / 10
+              : null,
+          averageLongPauseCount:
+            pauseSamples.length > 0
+              ? Math.round(
+                  (pauseSamples.reduce((acc, v) => acc + v, 0) /
+                    pauseSamples.length) *
+                    10,
+                ) / 10
+              : null,
+          naturalPaceSharePct:
+            paceSampleCount > 0
+              ? Math.round((naturalPaceCount / paceSampleCount) * 100)
+              : null,
+        }
+      : null;
+
   return {
     summary: {
       totalCompletedSessions: completedSessions.length,
@@ -581,6 +644,7 @@ export function computeProgressAnalytics(input: {
     recentActivity,
     nextFocus,
     untaggedDifficultySessionCount,
+    deliveryMetrics,
   };
 }
 
@@ -604,7 +668,9 @@ export async function getUserProgressDashboard(
         .limit(500),
       supabase
         .from("practice_attempts")
-        .select("id, session_id, attempt_number, duration_seconds, created_at")
+        .select(
+          "id, session_id, attempt_number, duration_seconds, live_insights, created_at",
+        )
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(1500),

@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sanitizeLiveInsightsSummary } from "@/lib/services/live-insights.service";
 import { AppError, ERROR_CODES, ExternalServiceError } from "@/lib/utils/errors";
 import { validateWithSchema } from "@/lib/validations/common";
 import {
@@ -21,6 +22,7 @@ import type {
   PracticeSessionRow,
   PreferredLanguage,
   ProfileRow,
+  QuestionDifficulty,
   SpeakingEvaluationRow,
 } from "@/types/database";
 import { PREFERRED_LANGUAGES } from "@/types/database";
@@ -378,6 +380,7 @@ export async function saveSpeakingEvaluation(
 
 export interface PracticeAttemptEvaluationContext {
   category: PracticeCategory;
+  difficulty: QuestionDifficulty | null;
   languageMode: PreferredLanguage;
 }
 
@@ -415,7 +418,7 @@ export async function getPracticeAttemptEvaluationContext(
   const [sessionResult, profileResult] = await Promise.all([
     supabase
       .from("practice_sessions")
-      .select("category")
+      .select("category, difficulty")
       .eq("id", validSessionId)
       .eq("user_id", validUserId)
       .maybeSingle(),
@@ -447,8 +450,29 @@ export async function getPracticeAttemptEvaluationContext(
 
   return {
     category: sessionResult.data.category,
+    difficulty: sessionResult.data.difficulty ?? null,
     languageMode,
   };
+}
+
+export async function saveAttemptLiveInsights(
+  supabase: TypedSupabaseClient,
+  userId: string,
+  attemptId: string,
+  liveInsights: Record<string, unknown>,
+): Promise<void> {
+  const validUserId = validateWithSchema(uuidSchema, userId);
+  const validAttemptId = validateWithSchema(uuidSchema, attemptId);
+
+  const { error } = await supabase
+    .from("practice_attempts")
+    .update({ live_insights: liveInsights })
+    .eq("id", validAttemptId)
+    .eq("user_id", validUserId);
+
+  if (error) {
+    throwDbError("Unable to save live speaking insights.", error);
+  }
 }
 
 export function mapSpeakingEvaluationRowToData(
@@ -511,6 +535,7 @@ export function mapPracticeAttemptToItem(
     transcript_language: row.transcript_language,
     attempt_number: row.attempt_number,
     duration_seconds: row.duration_seconds,
+    live_insights: sanitizeLiveInsightsSummary(row.live_insights),
     created_at: row.created_at,
     evaluation,
   };

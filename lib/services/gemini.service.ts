@@ -14,7 +14,12 @@ import {
   validateTranscriptForEvaluation,
   type GeminiEvaluationOutput,
 } from "@/lib/validations/evaluation";
-import type { PracticeCategory, PreferredLanguage } from "@/types/database";
+import type { LiveInsightsSummary } from "@/types/api";
+import type {
+  PracticeCategory,
+  PreferredLanguage,
+  QuestionDifficulty,
+} from "@/types/database";
 
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_TIMEOUT_MS = 45_000;
@@ -24,9 +29,11 @@ export interface EvaluateTranscriptInput {
   transcript: string;
   promptText: string;
   category: PracticeCategory;
+  difficulty?: QuestionDifficulty | null;
   languageMode: PreferredLanguage;
   detectedLanguage?: string | null;
   durationSeconds?: number | null;
+  liveInsights?: LiveInsightsSummary | null;
 }
 
 export interface GeminiModelsClient {
@@ -94,6 +101,9 @@ const SYSTEM_INSTRUCTION = [
   "- When Hinglish or Hindi is appropriate for the language mode or context, do not penalise natural Hindi-English code-switching.",
   "- Do not invent grammatical errors that do not exist in the transcript.",
   "- Evaluate confidence strictly from observable communication indicators in the transcript (completeness, directness, structure, hesitation/filler patterns), never as a psychological diagnosis.",
+  "- When <live_delivery_insights> is provided, use those measured delivery metrics and live coaching observations as supporting evidence alongside the transcript.",
+  "- Never fabricate live delivery measurements. Do not penalise thoughtful pauses or calm, slower pacing when clarity is maintained, and never treat higher WPM as automatically better.",
+  "- When live coaching events are present (such as repeated fillers, pace adjustments, or consistent pace), acknowledge the observable pattern constructively with a practical next step instead of repeating a short live hint verbatim.",
   "- Give constructive, respectful, actionable feedback tailored to a student or fresher.",
   "",
   "Improved response requirements:",
@@ -129,7 +139,57 @@ function describeCategory(category: PracticeCategory): string {
   }
 }
 
+function formatLiveInsightsSection(
+  liveInsights: LiveInsightsSummary | null | undefined,
+): string[] {
+  if (!liveInsights || liveInsights.availability === "unavailable") {
+    return [];
+  }
+
+  const wpmLine =
+    liveInsights.estimatedWpm !== null
+      ? `Measured speaking speed: ${liveInsights.estimatedWpm} WPM${liveInsights.isWpmEstimate ? " (estimate)" : ""} (${liveInsights.pace ?? "unknown"} pace)`
+      : "Measured speaking speed: unavailable";
+
+  const fillerBreakdownText =
+    liveInsights.fillerBreakdown.length > 0
+      ? ` (${liveInsights.fillerBreakdown.map((f) => `${f.word}: ${f.count}`).join(", ")})`
+      : "";
+  const fillerLine =
+    liveInsights.fillerCount !== null
+      ? `Detected filler words: ${liveInsights.fillerCount}${fillerBreakdownText}`
+      : "Detected filler words: unavailable";
+
+  const pauseLine =
+    liveInsights.longPauseCount !== null
+      ? `Measured pauses: ${liveInsights.longPauseCount} long pauses (>= 1s), ${liveInsights.shortPauseCount ?? 0} short pauses (< 1s)`
+      : "Measured pauses: unavailable";
+
+  const coachingLines =
+    liveInsights.coachingEvents.length > 0
+      ? liveInsights.coachingEvents.map(
+          (evt) =>
+            `- [${evt.category}] (${evt.triggerReason}): ${escapeDelimiterContent(evt.message)}`,
+        )
+      : ["- None triggered (delivery remained steady)"];
+
+  return [
+    "",
+    "<live_delivery_insights>",
+    `Data availability: ${liveInsights.availability} (${liveInsights.wordCount} finalized words)`,
+    wpmLine,
+    fillerLine,
+    pauseLine,
+    "Live coaching observations during recording:",
+    ...coachingLines,
+    "</live_delivery_insights>",
+  ];
+}
+
 function buildEvaluationPrompt(input: EvaluateTranscriptInput, cleanTranscript: string): string {
+  const difficultyLine = input.difficulty
+    ? `Selected difficulty: ${input.difficulty}`
+    : "Selected difficulty: standard";
   const durationLine =
     typeof input.durationSeconds === "number" && input.durationSeconds > 0
       ? `Duration (seconds): ${Math.round(input.durationSeconds)}`
@@ -140,9 +200,11 @@ function buildEvaluationPrompt(input: EvaluateTranscriptInput, cleanTranscript: 
 
   return [
     `Practice category: ${describeCategory(input.category)} (${input.category})`,
+    difficultyLine,
     `Selected language mode: ${input.languageMode}`,
     detectedLanguageLine,
     durationLine,
+    ...formatLiveInsightsSection(input.liveInsights),
     "",
     "<practice_prompt>",
     escapeDelimiterContent(input.promptText.trim()),

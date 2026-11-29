@@ -499,6 +499,7 @@ export const mockPracticeService: PracticeService = {
         },
       ],
       untaggedDifficultySessionCount: 0,
+      deliveryMetrics: null,
     };
   },
   async completeSession(): Promise<void> {

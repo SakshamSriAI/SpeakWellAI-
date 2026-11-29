@@ -24,6 +24,7 @@ import {
   type DifficultyLevel,
   type EvaluateAttemptInput,
   type LanguageMode,
+  type LiveInsightsSummary,
   type PracticeCategoryId,
   type PracticeQuestion,
   type PracticeService,
@@ -219,9 +220,26 @@ function mapEvaluationToAnalysisResult(params: {
   transcript: string;
   durationSeconds?: number | null;
   detectedLanguage?: string | null;
+  liveInsights?: LiveInsightsSummary | null;
   evaluation: SpeakingEvaluationData;
 }): AnalysisResult {
-  const derivedWpm = computeDerivedWpm(params.transcript, params.durationSeconds);
+  const derivedWpm =
+    params.liveInsights?.estimatedWpm ??
+    computeDerivedWpm(params.transcript, params.durationSeconds);
+
+  const paceLabel =
+    params.liveInsights?.estimatedWpm !== null &&
+    params.liveInsights?.estimatedWpm !== undefined
+      ? `${params.liveInsights.estimatedWpm} WPM · ${params.liveInsights.pace ?? "Measured"}`
+      : derivedWpm !== null
+        ? `${derivedWpm} wpm (frontend-derived)`
+        : null;
+
+  const pauseCount = params.liveInsights?.longPauseCount ?? null;
+  const pauseSummary =
+    pauseCount !== null
+      ? `${pauseCount} long ${pauseCount === 1 ? "pause" : "pauses"} (≥ 1s)`
+      : null;
 
   return {
     id: params.evaluation.id,
@@ -233,14 +251,14 @@ function mapEvaluationToAnalysisResult(params: {
     isDemoData: false,
     transcriptText: params.transcript,
     transcriptTokens: [{ text: params.transcript, kind: "normal" }],
-    fillerCount: null,
-    pauseCount: null,
-    pauseSummary: null,
-    speakingPaceLabel:
-      derivedWpm !== null ? `${derivedWpm} wpm (frontend-derived)` : null,
+    fillerCount: params.liveInsights?.fillerCount ?? null,
+    pauseCount,
+    pauseSummary,
+    speakingPaceLabel: paceLabel,
     derivedWpm,
     durationSeconds: params.durationSeconds ?? null,
     detectedLanguage: params.detectedLanguage ?? null,
+    liveInsights: params.liveInsights ?? null,
     scores: {
       overall: params.evaluation.overall_score,
       confidence: params.evaluation.confidence_score,
@@ -281,6 +299,7 @@ function mapAttemptItemToAnalysisResult(
       derivedWpm: computeDerivedWpm(item.transcript, item.duration_seconds),
       durationSeconds: item.duration_seconds,
       detectedLanguage: item.transcript_language,
+      liveInsights: item.live_insights ?? null,
       clarityFeedback: "Evaluation is not available for this attempt yet.",
       suggestions: [],
       improvedAnswer: "",
@@ -296,6 +315,7 @@ function mapAttemptItemToAnalysisResult(
     transcript: item.transcript,
     durationSeconds: item.duration_seconds,
     detectedLanguage: item.transcript_language,
+    liveInsights: item.live_insights ?? null,
     evaluation,
   });
 }
@@ -457,7 +477,12 @@ export const apiPracticeService: PracticeService = {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ attemptId: input.attemptId }),
+        body: JSON.stringify({
+          attemptId: input.attemptId,
+          ...(input.liveInsights !== undefined
+            ? { liveInsights: input.liveInsights }
+            : {}),
+        }),
       },
     );
 
@@ -469,6 +494,7 @@ export const apiPracticeService: PracticeService = {
       transcript: input.transcript,
       durationSeconds: input.durationSeconds,
       detectedLanguage: input.detectedLanguage,
+      liveInsights: input.liveInsights ?? null,
       evaluation: evaluationData.evaluation,
     });
   },

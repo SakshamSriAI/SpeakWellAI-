@@ -136,6 +136,7 @@ export type PracticeAttemptRow = {
   transcript_language: string | null;
   attempt_number: number;
   duration_seconds: number | null;
+  live_insights: Record<string, unknown> | null;
   created_at: string;
 };
 
@@ -149,6 +150,7 @@ export type PracticeAttemptInsert = {
   transcript_language?: string | null;
   attempt_number: number;
   duration_seconds?: number | null;
+  live_insights?: Record<string, unknown> | null;
   created_at?: string;
 };
 
@@ -156,6 +158,7 @@ export type PracticeAttemptUpdate = {
   transcript?: string;
   transcript_language?: string | null;
   duration_seconds?: number | null;
+  live_insights?: Record<string, unknown> | null;
 };
 
 export type SpeakingEvaluationRow = {

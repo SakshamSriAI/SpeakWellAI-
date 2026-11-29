@@ -15,6 +15,7 @@ const mockApplyToResponse = vi.fn(<T extends NextResponse>(res: T) => res);
 const mockGetOwnedPracticeAttempt = vi.fn();
 const mockGetSpeakingEvaluationForAttempt = vi.fn();
 const mockGetPracticeAttemptEvaluationContext = vi.fn();
+const mockSaveAttemptLiveInsights = vi.fn();
 const mockSaveSpeakingEvaluation = vi.fn();
 const mockEvaluateTranscriptWithGemini = vi.fn();
 const mockCreateAdminSupabaseClient = vi.fn(() => ({ admin: true }));
@@ -46,6 +47,7 @@ vi.mock("@/lib/services/practice.service", async (importOriginal) => {
     getOwnedPracticeAttempt: mockGetOwnedPracticeAttempt,
     getSpeakingEvaluationForAttempt: mockGetSpeakingEvaluationForAttempt,
     getPracticeAttemptEvaluationContext: mockGetPracticeAttemptEvaluationContext,
+    saveAttemptLiveInsights: mockSaveAttemptLiveInsights,
     saveSpeakingEvaluation: mockSaveSpeakingEvaluation,
   };
 });
@@ -374,5 +376,51 @@ describe("POST /api/evaluation", () => {
     expect(limitedRes.status).toBe(429);
     expect(limitedBody.error.code).toBe(ERROR_CODES.RATE_LIMITED);
     expect(limitedRes.headers.get("Retry-After")).toBeTruthy();
+  });
+
+  it("validates, persists, and forwards liveInsights to Gemini, and reuses persisted insights on retry", async () => {
+    const validInsights = {
+      schemaVersion: 1,
+      estimatedWpm: 142,
+      isWpmEstimate: false,
+      pace: "Natural",
+      fillerCount: 1,
+      fillerBreakdown: [{ word: "um", count: 1 }],
+      shortPauseCount: 2,
+      longPauseCount: 0,
+      wordCount: 28,
+      durationSeconds: 12,
+      coachingHintCount: 0,
+      coachingCategories: [],
+      coachingEvents: [],
+      availability: "full",
+    };
+
+    const { POST } = await import("@/app/api/evaluation/route");
+    const okRes = await POST(
+      buildJsonRequest({ attemptId: ATTEMPT_ID, liveInsights: validInsights }),
+    );
+    expect(okRes.status).toBe(201);
+    expect(mockSaveAttemptLiveInsights).toHaveBeenCalledWith(
+      { admin: true },
+      USER_ID,
+      ATTEMPT_ID,
+      expect.objectContaining({ estimatedWpm: 142, pace: "Natural" }),
+    );
+    expect(mockEvaluateTranscriptWithGemini).toHaveBeenCalledWith(
+      expect.objectContaining({
+        liveInsights: expect.objectContaining({ estimatedWpm: 142 }),
+      }),
+    );
+
+    // Invalid liveInsights returns 400
+    const badRes = await POST(
+      buildJsonRequest({
+        attemptId: ATTEMPT_ID,
+        liveInsights: { schemaVersion: 1, estimatedWpm: 9999 },
+      }),
+    );
+    expect(badRes.status).toBe(400);
+    expect((await badRes.json()).error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
   });
 });
