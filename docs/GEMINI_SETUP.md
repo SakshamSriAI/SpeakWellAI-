@@ -1,6 +1,6 @@
 # Gemini Speaking Evaluation Setup
 
-SpeakWellAI uses the official `@google/genai` SDK (`gemini-2.5-flash`) on the server to evaluate stored speaking transcripts and generate structured scores, constructive feedback, and a natural improved response.
+SpeakWellAI uses the official `@google/genai` SDK (`gemini-3.5-flash-lite`) on the server to evaluate stored speaking transcripts and generate structured scores, constructive feedback, and a natural improved response.
 
 ## 1. Environment Variable
 
@@ -18,7 +18,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
 1. Audio is transcribed in Phase 3 via Deepgram and stored on `public.practice_attempts`. Raw audio is never sent to Gemini.
 2. `POST /api/evaluation` authenticates the caller (anonymous guest or upgraded user) via Supabase Auth cookies.
 3. The server loads the owned `practice_attempts` row using the user-scoped RLS client, checks that it has not already been evaluated, validates transcript length/completeness, and loads the practice session `category` and user `preferred_language`.
-4. `lib/services/gemini.service.ts` sends the prompt and delimiter-escaped transcript to `gemini-2.5-flash` with JSON Schema structured output (`responseMimeType: "application/json"`), a 25-second timeout, and at most 1 retry on transient provider errors.
+4. `lib/services/gemini.service.ts` sends the prompt and delimiter-escaped transcript to `gemini-3.5-flash-lite` with JSON Schema structured output (`responseMimeType: "application/json"`), a 45-second timeout, and at most 1 retry on transient provider errors.
 5. The model output is strictly validated with Zod (`geminiEvaluationOutputSchema`) to ensure all six scores are integers from `0` to `100` and all feedback fields are present.
 6. The validated result is persisted to `public.speaking_evaluations` using the server-only admin client (`createAdminSupabaseClient()`), preserving RLS read-only protections for clients.
 

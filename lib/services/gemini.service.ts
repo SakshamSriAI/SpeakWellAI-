@@ -1,6 +1,11 @@
 import "server-only";
 
-import { ApiError, GoogleGenAI, type GenerateContentResponse } from "@google/genai";
+import {
+  ApiError,
+  GoogleGenAI,
+  ThinkingLevel,
+  type GenerateContentResponse,
+} from "@google/genai";
 import { ERROR_CODES, ExternalServiceError } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 import { getGeminiEnv } from "@/lib/validations/env";
@@ -11,8 +16,8 @@ import {
 } from "@/lib/validations/evaluation";
 import type { PracticeCategory, PreferredLanguage } from "@/types/database";
 
-export const GEMINI_MODEL = "gemini-2.5-flash";
-const GEMINI_TIMEOUT_MS = 25_000;
+export const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const GEMINI_TIMEOUT_MS = 45_000;
 const MAX_GEMINI_RETRIES = 1;
 
 export interface EvaluateTranscriptInput {
@@ -278,9 +283,11 @@ export async function evaluateTranscriptWithGemini(
 
   const prompt = buildEvaluationPrompt(input, cleanTranscript);
   const startedAt = Date.now();
+  const transcriptWords = cleanTranscript.split(/\s+/).filter(Boolean).length;
   let lastError: unknown;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const attemptStartedAt = Date.now();
     try {
       const response = await runWithTimeout(
         (signal) =>
@@ -291,12 +298,24 @@ export async function evaluateTranscriptWithGemini(
               systemInstruction: SYSTEM_INSTRUCTION,
               responseMimeType: "application/json",
               responseJsonSchema: GEMINI_EVALUATION_JSON_SCHEMA,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
               temperature: 0.3,
+              maxOutputTokens: 1200,
               abortSignal: signal,
             },
           }),
         timeoutMs,
       );
+
+      logger.info("Gemini evaluation succeeded", {
+        model: GEMINI_MODEL,
+        attempt: attempt + 1,
+        latencyMs: Date.now() - attemptStartedAt,
+        transcriptChars: cleanTranscript.length,
+        transcriptWords,
+        category: input.category,
+        languageMode: input.languageMode,
+      });
 
       return parseAndValidateModelOutput(response.text);
     } catch (error) {
@@ -304,7 +323,11 @@ export async function evaluateTranscriptWithGemini(
 
       if (error instanceof ExternalServiceError && error.code === ERROR_CODES.EVALUATION_INVALID_RESPONSE) {
         logger.warn("Gemini evaluation returned invalid output", {
-          latencyMs: Date.now() - startedAt,
+          model: GEMINI_MODEL,
+          attempt: attempt + 1,
+          latencyMs: Date.now() - attemptStartedAt,
+          transcriptChars: cleanTranscript.length,
+          transcriptWords,
           category: input.category,
           languageMode: input.languageMode,
           code: error.code,
@@ -314,7 +337,13 @@ export async function evaluateTranscriptWithGemini(
 
       if (isAbortOrTimeoutError(error)) {
         logger.warn("Gemini evaluation request timed out", {
-          latencyMs: Date.now() - startedAt,
+          model: GEMINI_MODEL,
+          attempt: attempt + 1,
+          latencyMs: Date.now() - attemptStartedAt,
+          timeoutMs,
+          transcriptChars: cleanTranscript.length,
+          transcriptWords,
+          promptChars: prompt.length,
           category: input.category,
           languageMode: input.languageMode,
         });
@@ -329,10 +358,13 @@ export async function evaluateTranscriptWithGemini(
       const canRetry = attempt < maxRetries && isRetryableProviderError(error);
       if (canRetry) {
         logger.warn("Retrying Gemini evaluation after transient provider error", {
+          model: GEMINI_MODEL,
           attempt: attempt + 1,
+          latencyMs: Date.now() - attemptStartedAt,
           category: input.category,
           languageMode: input.languageMode,
           status: error instanceof ApiError ? error.status : undefined,
+          errorName: error instanceof Error ? error.name : undefined,
         });
         continue;
       }
@@ -342,10 +374,14 @@ export async function evaluateTranscriptWithGemini(
   }
 
   logger.error("Gemini evaluation provider request failed", {
-    latencyMs: Date.now() - startedAt,
+    model: GEMINI_MODEL,
+    totalLatencyMs: Date.now() - startedAt,
+    transcriptChars: cleanTranscript.length,
+    transcriptWords,
     category: input.category,
     languageMode: input.languageMode,
     status: lastError instanceof ApiError ? lastError.status : undefined,
+    errorName: lastError instanceof Error ? lastError.name : undefined,
   });
 
   throw new ExternalServiceError(
