@@ -96,7 +96,7 @@ export function AccountControl() {
       </Link>
       <Link
         href="/login"
-        className="rounded-full px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
+        className="whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green sm:px-2.5 sm:py-1.5 sm:text-xs"
       >
         Log in
       </Link>

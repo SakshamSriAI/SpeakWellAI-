@@ -217,6 +217,32 @@ export class PracticeApiError extends Error {
   }
 }
 
+import type {
+  ProgressCategoryBreakdownItem,
+  ProgressDashboardData,
+  ProgressDifficultyBreakdownItem,
+  ProgressInsightFrequency,
+  ProgressNextFocusItem,
+  ProgressRecentActivityItem,
+  ProgressSkillAverage,
+  ProgressSkillKey,
+  ProgressSummaryMetrics,
+  ProgressTrendPoint,
+} from "@/types/api";
+
+export type {
+  ProgressCategoryBreakdownItem,
+  ProgressDashboardData,
+  ProgressDifficultyBreakdownItem,
+  ProgressInsightFrequency,
+  ProgressNextFocusItem,
+  ProgressRecentActivityItem,
+  ProgressSkillAverage,
+  ProgressSkillKey,
+  ProgressSummaryMetrics,
+  ProgressTrendPoint,
+};
+
 export interface PracticeService {
   readonly mode: "api" | "mock";
   getCategories(): PracticeCategory[];
@@ -246,6 +272,7 @@ export interface PracticeService {
   listSessions(limit?: number): Promise<PracticeSessionListItem[]>;
   getProfile(): Promise<UserProfile>;
   updateProfile(input: UpdateProfileInput): Promise<UserProfile>;
+  getProgress(tzOffsetMinutes?: number): Promise<ProgressDashboardData>;
   completeSession(sessionId: string): Promise<void>;
   getAnalysisResult(input: SubmitAttemptInput): Promise<AnalysisResult>;
   getAttemptComparison(questionId: string): Promise<AttemptComparisonData>;

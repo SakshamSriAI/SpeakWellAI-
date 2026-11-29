@@ -9,6 +9,7 @@ import type {
   PracticeQuestionItem,
   PracticeSessionDetailData,
   PracticeSessionHistoryData,
+  ProgressDashboardData,
   SessionStatusData,
   SpeakingEvaluationData,
   TranscriptionResultData,
@@ -619,6 +620,19 @@ export const apiPracticeService: PracticeService = {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };
+  },
+
+  async getProgress(tzOffsetMinutes?: number): Promise<ProgressDashboardData> {
+    const offset =
+      typeof tzOffsetMinutes === "number" && Number.isInteger(tzOffsetMinutes)
+        ? tzOffsetMinutes
+        : new Date().getTimezoneOffset();
+    return fetchWithSessionRetry<ProgressDashboardData>(
+      `/api/progress?tzOffset=${encodeURIComponent(String(offset))}`,
+      {
+        method: "GET",
+      },
+    );
   },
 
   async completeSession(sessionId: string): Promise<void> {

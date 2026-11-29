@@ -465,6 +465,42 @@ export const mockPracticeService: PracticeService = {
       updatedAt: new Date().toISOString(),
     };
   },
+  async getProgress(): Promise<import("@/types/practice-ui").ProgressDashboardData> {
+    return {
+      summary: {
+        totalCompletedSessions: 0,
+        totalPracticeSeconds: null,
+        averageOverallScore: null,
+        distinctPracticeDays: 0,
+        currentStreakDays: 0,
+        bestStreakDays: 0,
+      },
+      scoreTrend: [],
+      skillAverages: [
+        { key: "confidence", label: "Confidence", averageScore: null, evaluationCount: 0 },
+        { key: "clarity", label: "Clarity", averageScore: null, evaluationCount: 0 },
+        { key: "grammar", label: "Grammar", averageScore: null, evaluationCount: 0 },
+        { key: "fluency", label: "Fluency", averageScore: null, evaluationCount: 0 },
+        { key: "vocabulary", label: "Vocabulary", averageScore: null, evaluationCount: 0 },
+      ],
+      topStrengths: [],
+      topImprovementAreas: [],
+      lowestSkill: null,
+      categoryBreakdown: [],
+      difficultyBreakdown: [],
+      recentActivity: [],
+      nextFocus: [
+        {
+          title: "Complete your first speaking session",
+          description:
+            "Record a short response and review your feedback to unlock your score trend, skill breakdown, and personalised coaching focus.",
+          recommendedCategory: "hr_interview",
+          ctaLabel: "Start first practice",
+        },
+      ],
+      untaggedDifficultySessionCount: 0,
+    };
+  },
   async completeSession(): Promise<void> {
     return;
   },

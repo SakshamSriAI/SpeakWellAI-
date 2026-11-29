@@ -193,3 +193,89 @@ export interface UserProfileData {
   createdAt: string;
   updatedAt: string;
 }
+
+export type ProgressSkillKey =
+  | "confidence"
+  | "clarity"
+  | "grammar"
+  | "fluency"
+  | "vocabulary";
+
+export interface ProgressSummaryMetrics {
+  totalCompletedSessions: number;
+  totalPracticeSeconds: number | null;
+  averageOverallScore: number | null;
+  distinctPracticeDays: number;
+  currentStreakDays: number;
+  bestStreakDays: number;
+}
+
+export interface ProgressTrendPoint {
+  sessionId: string;
+  completedAt: string;
+  localDate: string;
+  overallScore: number;
+  category: PracticeCategory;
+  difficulty: QuestionDifficulty | null;
+  attemptCount: number;
+}
+
+export interface ProgressSkillAverage {
+  key: ProgressSkillKey;
+  label: string;
+  averageScore: number | null;
+  evaluationCount: number;
+}
+
+export interface ProgressInsightFrequency {
+  text: string;
+  count: number;
+}
+
+export interface ProgressCategoryBreakdownItem {
+  category: PracticeCategory;
+  sessionCount: number;
+  averageOverallScore: number;
+}
+
+export interface ProgressDifficultyBreakdownItem {
+  difficulty: QuestionDifficulty;
+  sessionCount: number;
+  averageOverallScore: number;
+}
+
+export interface ProgressRecentActivityItem {
+  sessionId: string;
+  category: PracticeCategory;
+  difficulty: QuestionDifficulty | null;
+  status: PracticeSessionStatus;
+  startedAt: string;
+  completedAt: string | null;
+  attemptCount: number;
+  overallScore: number | null;
+}
+
+export interface ProgressNextFocusItem {
+  title: string;
+  description: string;
+  recommendedCategory: PracticeCategory;
+  ctaLabel: string;
+}
+
+export interface ProgressDashboardData {
+  summary: ProgressSummaryMetrics;
+  scoreTrend: ProgressTrendPoint[];
+  skillAverages: ProgressSkillAverage[];
+  topStrengths: ProgressInsightFrequency[];
+  topImprovementAreas: ProgressInsightFrequency[];
+  lowestSkill: {
+    key: ProgressSkillKey;
+    label: string;
+    averageScore: number;
+  } | null;
+  categoryBreakdown: ProgressCategoryBreakdownItem[];
+  difficultyBreakdown: ProgressDifficultyBreakdownItem[];
+  recentActivity: ProgressRecentActivityItem[];
+  nextFocus: ProgressNextFocusItem[];
+  untaggedDifficultySessionCount: number;
+}
