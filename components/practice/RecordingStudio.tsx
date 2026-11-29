@@ -4,6 +4,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { practiceService } from "@/lib/practice/practice-service";
 import {
+  ContextualCoachingEngine,
+  type CoachingEvent,
+} from "@/lib/services/contextual-coaching.service";
+import {
   DeepgramStreamingClient,
   type DeepgramStreamingState,
 } from "@/lib/services/deepgram-streaming.service";
@@ -23,6 +27,7 @@ import {
 } from "@/types/practice-ui";
 import { AnalysisLoading } from "./AnalysisLoading";
 import { AudioWaveform } from "./AudioWaveform";
+import { ContextualCoachingCard } from "./ContextualCoachingCard";
 import { LiveMetricsBar } from "./LiveMetricsBar";
 import { LiveTranscriptPanel } from "./LiveTranscriptPanel";
 import { QuestionPanel } from "./QuestionPanel";
@@ -175,9 +180,14 @@ export function RecordingStudio({
   const metricsTrackerRef = useRef<LiveSpeakingMetricsTracker>(
     new LiveSpeakingMetricsTracker(),
   );
+  const coachingEngineRef = useRef<ContextualCoachingEngine>(
+    new ContextualCoachingEngine(),
+  );
   const [liveMetrics, setLiveMetrics] = useState<LiveSpeakingMetricsSnapshot>(
     INITIAL_LIVE_METRICS,
   );
+  const [activeCoachingHint, setActiveCoachingHint] =
+    useState<CoachingEvent | null>(null);
   const [streamingState, setStreamingState] =
     useState<DeepgramStreamingState>("idle");
   const [liveFinalTranscript, setLiveFinalTranscript] = useState("");
@@ -385,6 +395,8 @@ export function RecordingStudio({
       streamingRef.current = null;
       setStreamingState("idle");
       setLiveMetrics(metricsTrackerRef.current.reset());
+      coachingEngineRef.current.reset();
+      setActiveCoachingHint(null);
     }
     setRecordingState("requesting-permission");
 
@@ -482,14 +494,18 @@ export function RecordingStudio({
           onFinalTranscript: (event) => {
             setLiveFinalTranscript(event.fullTranscript);
             setLivePartialTranscript("");
-            setLiveMetrics(
-              metricsTrackerRef.current.ingestFinalSegment({
-                segment: event.segment,
-                words: event.words,
-                elapsedSeconds: elapsedRef.current,
-                languageMode,
-              }),
-            );
+            const nextMetrics = metricsTrackerRef.current.ingestFinalSegment({
+              segment: event.segment,
+              words: event.words,
+              elapsedSeconds: elapsedRef.current,
+              languageMode,
+            });
+            setLiveMetrics(nextMetrics);
+            const nextHint = coachingEngineRef.current.evaluate({
+              metrics: nextMetrics,
+              elapsedSeconds: elapsedRef.current,
+            });
+            setActiveCoachingHint(nextHint);
           },
           onError: (err) => {
             setStreamingNotice(
@@ -529,6 +545,7 @@ export function RecordingStudio({
 
   const stopRecording = useCallback(() => {
     setLiveMetrics(metricsTrackerRef.current.freeze());
+    coachingEngineRef.current.freeze();
     streamingRef.current?.stop();
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state === "recording") {
@@ -544,6 +561,8 @@ export function RecordingStudio({
     setLivePartialTranscript("");
     setStreamingNotice(null);
     setLiveMetrics(metricsTrackerRef.current.reset());
+    coachingEngineRef.current.reset();
+    setActiveCoachingHint(null);
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
@@ -796,6 +815,7 @@ export function RecordingStudio({
                 streamingNotice={streamingNotice}
                 isRecording={recordingState === "recording"}
               />
+              <ContextualCoachingCard hint={activeCoachingHint} />
             </>
           )}
 
