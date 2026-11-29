@@ -3,6 +3,7 @@ import type {
   AttemptComparisonData,
   CreateAttemptInput,
   CreateAttemptResult,
+  DifficultyLevel,
   EvaluateAttemptInput,
   PracticeCategory,
   PracticeCategoryId,
@@ -77,6 +78,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "tech-1",
     categoryId: "technical-interview",
+    difficulty: "beginner",
     prompt: "Explain a technical concept you've recently learned.",
     guidance:
       "Start with what problem the concept solves, give one concrete example, and keep your pace steady.",
@@ -86,6 +88,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "tech-2",
     categoryId: "technical-interview",
+    difficulty: "intermediate",
     prompt: "Tell me about a bug that took you a while to solve, and what you learned.",
     guidance:
       "Briefly set the context, share how you narrowed down the cause, and end with the fix.",
@@ -95,6 +98,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "hr-1",
     categoryId: "hr-interview",
+    difficulty: "beginner",
     prompt: "Tell me about yourself and what makes you interested in this opportunity?",
     guidance:
       "Connect where you are right now (college or recent work), one thing you enjoy building, and why this role fits.",
@@ -104,6 +108,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "hr-2",
     categoryId: "hr-interview",
+    difficulty: "intermediate",
     prompt: "Describe a time you disagreed with a teammate and how you handled it.",
     guidance:
       "Focus on what you both wanted to achieve, how you listened, and what you agreed on.",
@@ -113,6 +118,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "viva-1",
     categoryId: "college-viva",
+    difficulty: "beginner",
     prompt: "Explain the main idea behind your recent project.",
     guidance:
       "Imagine explaining it to someone outside your branch: what does it do, who uses it, and how does it work?",
@@ -122,6 +128,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "viva-2",
     categoryId: "college-viva",
+    difficulty: "advanced",
     prompt: "If you had two more weeks on this project, what would you improve first?",
     guidance:
       "Pick one realistic improvement and explain why it would matter most for users or reliability.",
@@ -131,6 +138,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "pres-1",
     categoryId: "presentation",
+    difficulty: "beginner",
     prompt: "Introduce your project or topic in 45 seconds to a new audience.",
     guidance:
       "Open with a clear one-line hook before diving into features or technical details.",
@@ -140,6 +148,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "pres-2",
     categoryId: "presentation",
+    difficulty: "intermediate",
     prompt: "Summarise the key takeaway from a recent assignment or case study.",
     guidance:
       "Lead with the main conclusion first, then support it with one or two clear reasons.",
@@ -149,6 +158,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "work-1",
     categoryId: "workplace-communication",
+    difficulty: "advanced",
     prompt: "Explain a technical blocker or trade-off to your manager and propose next steps.",
     guidance:
       "State what is blocked, why it matters for the timeline, and one clear option you recommend.",
@@ -158,6 +168,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "work-2",
     categoryId: "workplace-communication",
+    difficulty: "beginner",
     prompt: "Ask a clarifying question in a team meeting without sounding unsure.",
     guidance:
       "Briefly acknowledge what you understood, then ask the specific question directly.",
@@ -167,6 +178,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "conv-1",
     categoryId: "everyday-conversation",
+    difficulty: "beginner",
     prompt: "Give a quick update on what you worked on this week and what's next.",
     guidance:
       "Keep it conversational: one win, one blocker if any, and your next step.",
@@ -176,6 +188,7 @@ export const PRACTICE_QUESTIONS: PracticeQuestion[] = [
   {
     id: "conv-2",
     categoryId: "everyday-conversation",
+    difficulty: "intermediate",
     prompt: "Explain why you enjoy a hobby or side interest outside academics.",
     guidance:
       "Speak naturally as if chatting with a friend or mentor over chai.",
@@ -356,14 +369,25 @@ export const mockPracticeService: PracticeService = {
   },
   async fetchQuestions(
     categoryId?: PracticeCategoryId,
+    _languageMode?: unknown,
+    difficulty?: DifficultyLevel,
   ): Promise<PracticeQuestion[]> {
-    return categoryId ? getQuestionsByCategory(categoryId) : PRACTICE_QUESTIONS;
+    const byCategory = categoryId
+      ? getQuestionsByCategory(categoryId)
+      : PRACTICE_QUESTIONS;
+    if (!difficulty) return byCategory;
+    const filtered = byCategory.filter((q) => q.difficulty === difficulty);
+    return filtered.length > 0 ? filtered : byCategory;
   },
   async startSession(input: StartSessionInput): Promise<StartSessionResult> {
     const questions = getQuestionsByCategory(input.categoryId);
+    const matching = input.difficulty
+      ? questions.find((q) => q.difficulty === input.difficulty) ?? questions[0]
+      : questions[0];
     return {
       sessionId: `mock-session-${input.categoryId}`,
-      suggestedQuestion: questions[0] ?? getRecommendedQuestion(),
+      difficulty: input.difficulty ?? "beginner",
+      suggestedQuestion: matching ?? getRecommendedQuestion(),
     };
   },
   async createAttempt(input: CreateAttemptInput): Promise<CreateAttemptResult> {
@@ -403,6 +427,7 @@ export const mockPracticeService: PracticeService = {
         id: "mock-session-college-viva",
         categoryId: "college-viva",
         categoryTitle: "College Viva",
+        difficulty: "beginner",
         status: "completed",
         startedAt: "2026-11-29T09:00:00.000Z",
         completedAt: "2026-11-29T09:04:00.000Z",

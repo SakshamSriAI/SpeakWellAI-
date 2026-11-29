@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { practiceService } from "@/lib/practice/practice-service";
 import {
   PracticeApiError,
+  type DifficultyLevel,
   type LanguageMode,
   type PracticeCategoryId,
   type PracticeQuestion,
@@ -23,6 +24,7 @@ interface RecordingStudioProps {
   initialQuestionId?: string | null;
   initialPromptText?: string | null;
   initialLanguageMode?: string | null;
+  initialDifficulty?: string | null;
   initialAttempt?: number;
 }
 
@@ -61,18 +63,30 @@ function normalizeLanguageMode(raw: string | null | undefined): LanguageMode {
   return "en-IN";
 }
 
+function normalizeDifficulty(
+  raw: string | null | undefined,
+): DifficultyLevel | null {
+  if (raw === "beginner" || raw === "intermediate" || raw === "advanced") {
+    return raw;
+  }
+  return null;
+}
+
 export function RecordingStudio({
   initialSessionId,
   initialCategoryId,
   initialQuestionId,
   initialPromptText,
   initialLanguageMode,
+  initialDifficulty,
   initialAttempt = 1,
 }: RecordingStudioProps) {
   const router = useRouter();
   const isMockMode = practiceService.mode === "mock";
   const attemptNumber: 1 | 2 = initialAttempt === 2 ? 2 : 1;
   const languageMode = normalizeLanguageMode(initialLanguageMode);
+  const [sessionDifficulty, setSessionDifficulty] =
+    useState<DifficultyLevel | null>(() => normalizeDifficulty(initialDifficulty));
 
   const resolvedCategory = practiceService.getCategoryById(initialCategoryId);
   const fallbackQuestions = practiceService.getQuestionsByCategory(
@@ -151,6 +165,9 @@ export function RecordingStudio({
       .getSessionDetail(initialSessionId, currentQuestionId)
       .then((detail) => {
         if (cancelled) return;
+        if (detail.sessionDifficulty) {
+          setSessionDifficulty(detail.sessionDifficulty);
+        }
         const target =
           attemptNumber === 2
             ? detail.second
@@ -216,7 +233,11 @@ export function RecordingStudio({
     let cancelled = false;
 
     void practiceService
-      .fetchQuestions(resolvedCategory.id, languageMode)
+      .fetchQuestions(
+        resolvedCategory.id,
+        languageMode,
+        sessionDifficulty ?? undefined,
+      )
       .then((fetched) => {
         if (cancelled || fetched.length === 0) return;
         setQuestions((prev) => {
@@ -244,6 +265,7 @@ export function RecordingStudio({
     isMockMode,
     languageMode,
     resolvedCategory.id,
+    sessionDifficulty,
   ]);
 
   const cleanupMedia = useCallback((detachRecorder = false) => {
@@ -541,6 +563,7 @@ export function RecordingStudio({
         question: currentQuestion.id,
         category: resolvedCategory.id,
         lang: languageMode,
+        ...(sessionDifficulty ? { difficulty: sessionDifficulty } : {}),
       });
       router.push(`/practice/feedback?${params.toString()}`);
     } catch (err) {
@@ -590,6 +613,7 @@ export function RecordingStudio({
       {phase === "question" && (
         <QuestionPanel
           category={resolvedCategory}
+          difficulty={sessionDifficulty}
           questions={questions}
           currentQuestion={currentQuestion}
           attemptNumber={attemptNumber}
@@ -619,7 +643,8 @@ export function RecordingStudio({
                 </span>
               )}
               <span className="font-mono text-xs text-ink-secondary">
-                {resolvedCategory.title} · {languageMode}
+                {resolvedCategory.title}
+                {sessionDifficulty ? ` · ${sessionDifficulty}` : ""} · {languageMode}
               </span>
             </div>
 

@@ -17,6 +17,7 @@ interface FeedbackPanelProps {
   categoryId?: string | null;
   questionId?: string | null;
   languageMode?: string | null;
+  difficulty?: string | null;
   attemptNumber?: number;
   recordedDurationSeconds?: number;
 }
@@ -36,6 +37,7 @@ export function FeedbackPanel({
   categoryId,
   questionId,
   languageMode,
+  difficulty,
   attemptNumber = 1,
   recordedDurationSeconds = 0,
 }: FeedbackPanelProps) {
@@ -195,6 +197,7 @@ export function FeedbackPanel({
   }
 
   const activePrompt = analysis.promptText || fallbackQuestion.prompt;
+  const resolvedDifficulty = comparison?.sessionDifficulty ?? difficulty ?? null;
   const tryAgainParams = new URLSearchParams({
     category: category.id,
     question: analysis.questionId || fallbackQuestion.id,
@@ -203,6 +206,7 @@ export function FeedbackPanel({
   });
   if (sessionId) tryAgainParams.set("sessionId", sessionId);
   if (languageMode) tryAgainParams.set("lang", languageMode);
+  if (resolvedDifficulty) tryAgainParams.set("difficulty", resolvedDifficulty);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
@@ -244,9 +248,16 @@ export function FeedbackPanel({
 
       {/* Question Header */}
       <div>
-        <span className="font-mono text-xs font-medium tracking-[0.16em] text-terracotta uppercase">
-          {category.title}
-        </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="font-mono text-xs font-medium tracking-[0.16em] text-terracotta uppercase">
+            {category.title}
+          </span>
+          {resolvedDifficulty && (
+            <span className="rounded-full border border-olive/35 bg-olive/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-olive uppercase">
+              {resolvedDifficulty}
+            </span>
+          )}
+        </div>
         <h1 className="mt-2 font-display text-2xl leading-snug font-semibold tracking-tight text-ink sm:text-3xl">
           &ldquo;{activePrompt}&rdquo;
         </h1>

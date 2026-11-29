@@ -135,6 +135,7 @@ export interface PracticeQuestionsData {
 export interface PracticeSessionSummary {
   id: string;
   category: PracticeCategory;
+  difficulty?: QuestionDifficulty | null;
   status: PracticeSessionStatus;
   started_at: string;
   completed_at: string | null;

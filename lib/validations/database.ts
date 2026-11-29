@@ -50,6 +50,7 @@ export const profileUpdateSchema = z
 export const createPracticeSessionSchema = z
   .object({
     category: practiceCategorySchema,
+    difficulty: questionDifficultySchema.nullable().optional(),
   })
   .strict();
 

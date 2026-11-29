@@ -12,6 +12,7 @@ function SessionContent() {
   const question = searchParams.get("question");
   const prompt = searchParams.get("prompt");
   const lang = searchParams.get("lang");
+  const difficulty = searchParams.get("difficulty");
   const attemptParam = searchParams.get("attempt");
   const attempt = attemptParam === "2" ? 2 : 1;
 
@@ -23,6 +24,7 @@ function SessionContent() {
       initialQuestionId={question}
       initialPromptText={prompt}
       initialLanguageMode={lang}
+      initialDifficulty={difficulty}
       initialAttempt={attempt}
     />
   );

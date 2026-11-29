@@ -2,10 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { PracticeCategory, PracticeQuestion } from "@/types/practice-ui";
+import type {
+  DifficultyLevel,
+  PracticeCategory,
+  PracticeQuestion,
+} from "@/types/practice-ui";
 
 interface QuestionPanelProps {
   category: PracticeCategory;
+  difficulty?: DifficultyLevel | null;
   questions: PracticeQuestion[];
   currentQuestion: PracticeQuestion;
   attemptNumber: 1 | 2;
@@ -15,6 +20,7 @@ interface QuestionPanelProps {
 
 export function QuestionPanel({
   category,
+  difficulty,
   questions,
   currentQuestion,
   attemptNumber,
@@ -35,10 +41,15 @@ export function QuestionPanel({
     <div className="rounded-2xl border border-border-paper bg-surface-elevated p-6 shadow-[0_20px_44px_-22px_var(--paper-shadow)] sm:p-9">
       {/* Top Meta Row */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-paper/80 pb-4">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span className="rounded-full border border-olive/40 bg-olive/12 px-3 py-1 font-mono text-[11px] font-medium tracking-wider text-olive uppercase">
             {category.title}
           </span>
+          {difficulty && (
+            <span className="rounded-full border border-terracotta/35 bg-terracotta/10 px-3 py-1 font-mono text-[11px] font-medium tracking-wider text-terracotta uppercase">
+              {difficulty}
+            </span>
+          )}
           {attemptNumber === 2 && (
             <span className="rounded-full border border-deep-green/40 bg-deep-green/12 px-3 py-1 font-mono text-[11px] font-medium text-deep-green uppercase">
               ATTEMPT 02 · SAME QUESTION

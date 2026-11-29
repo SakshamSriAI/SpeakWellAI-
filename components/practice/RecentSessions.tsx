@@ -129,15 +129,18 @@ export function RecentSessions({
           {sessions.map((session, index) => {
             const isLatest = index === 0;
             const badge = getStatusBadge(session.status);
+            const difficultyQuery = session.difficulty
+              ? `&difficulty=${encodeURIComponent(session.difficulty)}`
+              : "";
             const href =
               session.status === "completed"
                 ? `/practice/feedback?sessionId=${encodeURIComponent(
                     session.id,
-                  )}&category=${encodeURIComponent(session.categoryId)}`
+                  )}&category=${encodeURIComponent(session.categoryId)}${difficultyQuery}`
                 : session.status === "in_progress"
                   ? `/practice/session?sessionId=${encodeURIComponent(
                       session.id,
-                    )}&category=${encodeURIComponent(session.categoryId)}`
+                    )}&category=${encodeURIComponent(session.categoryId)}${difficultyQuery}`
                   : null;
 
             return (
@@ -166,6 +169,11 @@ export function RecentSessions({
 
                   <div className="mt-1 flex flex-wrap items-center gap-3 font-mono text-[11px] text-ink-secondary">
                     <span>{formatSessionDate(session.completedAt ?? session.startedAt)}</span>
+                    {session.difficulty && (
+                      <span className="uppercase text-olive">
+                        {session.difficulty}
+                      </span>
+                    )}
                     {typeof session.attemptCount === "number" && (
                       <span>
                         {session.attemptCount}{" "}

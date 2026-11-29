@@ -12,6 +12,7 @@ function FeedbackContent() {
   const category = searchParams.get("category");
   const question = searchParams.get("question");
   const lang = searchParams.get("lang");
+  const difficulty = searchParams.get("difficulty");
   const attemptParam = searchParams.get("attempt");
   const durationParam = searchParams.get("duration");
 
@@ -25,6 +26,7 @@ function FeedbackContent() {
       categoryId={category}
       questionId={question}
       languageMode={lang}
+      difficulty={difficulty}
       attemptNumber={attempt}
       recordedDurationSeconds={duration}
     />

@@ -10,6 +10,8 @@ export type PracticeCategoryId =
 
 export type LanguageMode = "en-IN" | "hi-IN" | "hinglish";
 
+export type DifficultyLevel = "beginner" | "intermediate" | "advanced";
+
 export interface PracticeCategory {
   id: PracticeCategoryId;
   backendCategory: BackendPracticeCategory;
@@ -22,6 +24,7 @@ export interface PracticeCategory {
 export interface PracticeQuestion {
   id: string;
   categoryId: PracticeCategoryId;
+  difficulty?: DifficultyLevel;
   prompt: string;
   guidance: string;
   suggestedDurationSeconds: number;
@@ -98,6 +101,7 @@ export interface AnalysisResult {
 export interface AttemptComparisonData {
   sessionId?: string;
   sessionStatus?: "in_progress" | "completed" | "abandoned";
+  sessionDifficulty?: DifficultyLevel | null;
   questionId: string;
   first: AnalysisResult;
   second: AnalysisResult | null;
@@ -114,10 +118,12 @@ export interface SubmitAttemptInput {
 export interface StartSessionInput {
   categoryId: PracticeCategoryId;
   languageMode: LanguageMode;
+  difficulty?: DifficultyLevel;
 }
 
 export interface StartSessionResult {
   sessionId: string;
+  difficulty?: DifficultyLevel | null;
   suggestedQuestion: PracticeQuestion | null;
 }
 
@@ -154,6 +160,7 @@ export interface PracticeSessionListItem {
   id: string;
   categoryId: PracticeCategoryId;
   categoryTitle: string;
+  difficulty?: DifficultyLevel | null;
   status: "in_progress" | "completed" | "abandoned";
   startedAt: string;
   completedAt: string | null;
@@ -202,6 +209,7 @@ export interface PracticeService {
   fetchQuestions(
     categoryId?: PracticeCategoryId,
     languageMode?: LanguageMode,
+    difficulty?: DifficultyLevel,
   ): Promise<PracticeQuestion[]>;
   startSession(input: StartSessionInput): Promise<StartSessionResult>;
   createAttempt(input: CreateAttemptInput): Promise<CreateAttemptResult>;

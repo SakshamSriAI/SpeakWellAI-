@@ -3,6 +3,7 @@ import {
   apiPracticeService,
   resetSessionClientCache,
 } from "@/lib/practice/api-practice-service";
+import { mockPracticeService } from "@/lib/practice/mock-practice-service";
 import { PracticeApiError } from "@/types/practice-ui";
 
 function jsonResponse(body: unknown, status = 200, headers?: Record<string, string>) {
@@ -488,5 +489,174 @@ describe("apiPracticeService", () => {
       status: 429,
       retryAfterSeconds: 6,
     });
+  });
+
+  it("passes difficulty to fetchQuestions, startSession, and restores difficulty on getSessionDetail & listSessions", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: {
+            authenticated: true,
+            status: "guest",
+            isGuest: true,
+            canUpgrade: true,
+            user: {
+              id: "u1",
+              isAnonymous: true,
+              email: null,
+              authProvider: "anonymous",
+              createdAt: "2026-11-29T00:00:00Z",
+            },
+          },
+          error: null,
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: {
+            questions: [
+              {
+                id: "q-adv",
+                category: "technical_interview",
+                difficulty: "advanced",
+                question_text: "Design a rate limiter for distributed APIs.",
+                language: "en-IN",
+              },
+            ],
+            count: 1,
+          },
+          error: null,
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            success: true,
+            data: {
+              session: {
+                id: "s-adv",
+                category: "technical_interview",
+                difficulty: "advanced",
+                status: "in_progress",
+                started_at: "2026-11-29T10:00:00Z",
+                completed_at: null,
+                created_at: "2026-11-29T10:00:00Z",
+                updated_at: "2026-11-29T10:00:00Z",
+              },
+              language: "en-IN",
+              difficulty: "advanced",
+              suggestedQuestion: null,
+            },
+            error: null,
+          },
+          201,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: {
+            session: {
+              id: "s-adv",
+              category: "technical_interview",
+              difficulty: "advanced",
+              status: "in_progress",
+              started_at: "2026-11-29T10:00:00Z",
+              completed_at: null,
+              created_at: "2026-11-29T10:00:00Z",
+              updated_at: "2026-11-29T10:00:00Z",
+            },
+            attempts: [
+              {
+                id: "a-1",
+                session_id: "s-adv",
+                question_id: "q-adv",
+                prompt_text: "Design a rate limiter for distributed APIs.",
+                transcript: "We can use token bucket.",
+                transcript_language: "en",
+                attempt_number: 1,
+                duration_seconds: 15,
+                created_at: "2026-11-29T10:01:00Z",
+                evaluation: null,
+              },
+            ],
+          },
+          error: null,
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: {
+            sessions: [
+              {
+                id: "s-adv",
+                category: "technical_interview",
+                difficulty: "advanced",
+                status: "in_progress",
+                started_at: "2026-11-29T10:00:00Z",
+                completed_at: null,
+                created_at: "2026-11-29T10:00:00Z",
+                updated_at: "2026-11-29T10:00:00Z",
+              },
+              {
+                id: "s-legacy",
+                category: "hr_interview",
+                difficulty: null,
+                status: "completed",
+                started_at: "2026-11-28T10:00:00Z",
+                completed_at: "2026-11-28T10:05:00Z",
+                created_at: "2026-11-28T10:00:00Z",
+                updated_at: "2026-11-28T10:05:00Z",
+              },
+            ],
+            count: 2,
+          },
+          error: null,
+        }),
+      );
+
+    const qs = await apiPracticeService.fetchQuestions(
+      "technical-interview",
+      "en-IN",
+      "advanced",
+    );
+    expect(String(fetchMock.mock.calls[1][0])).toContain("difficulty=advanced");
+    expect(qs[0].difficulty).toBe("advanced");
+
+    const started = await apiPracticeService.startSession({
+      categoryId: "technical-interview",
+      languageMode: "en-IN",
+      difficulty: "advanced",
+    });
+    expect(started.difficulty).toBe("advanced");
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toMatchObject({
+      category: "technical_interview",
+      language: "en-IN",
+      difficulty: "advanced",
+    });
+
+    const detail = await apiPracticeService.getSessionDetail("s-adv");
+    expect(detail.sessionDifficulty).toBe("advanced");
+
+    const listed = await apiPracticeService.listSessions(6);
+    expect(listed[0].difficulty).toBe("advanced");
+    expect(listed[1].difficulty).toBeNull();
+
+    // Mock service consistency
+    const mockQs = await mockPracticeService.fetchQuestions(
+      "college-viva",
+      "en-IN",
+      "advanced",
+    );
+    expect(mockQs[0].difficulty).toBe("advanced");
+    const mockStarted = await mockPracticeService.startSession({
+      categoryId: "college-viva",
+      languageMode: "en-IN",
+      difficulty: "intermediate",
+    });
+    expect(mockStarted.difficulty).toBe("intermediate");
   });
 });

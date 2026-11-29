@@ -5,16 +5,19 @@ import { useEffect, useState } from "react";
 import { practiceService } from "@/lib/practice/practice-service";
 import {
   PracticeApiError,
+  type DifficultyLevel,
   type LanguageMode,
   type PracticeCategoryId,
   type PracticeQuestion,
   type PracticeSessionListItem,
 } from "@/types/practice-ui";
+import { DifficultySelector } from "./DifficultySelector";
 import { PracticeCategoryCard } from "./PracticeCategoryCard";
 import { RecentSessions } from "./RecentSessions";
 
 const CATEGORY_STORAGE_KEY = "speakwell-selected-category";
 const LANGUAGE_STORAGE_KEY = "speakwell-selected-language";
+const DIFFICULTY_STORAGE_KEY = "speakwell-selected-difficulty";
 
 const LANGUAGE_OPTIONS: { value: LanguageMode; label: string }[] = [
   { value: "en-IN", label: "English (IN)" },
@@ -31,6 +34,7 @@ export function PracticeDashboard() {
   const [selectedCategoryId, setSelectedCategoryId] =
     useState<PracticeCategoryId>("hr-interview");
   const [languageMode, setLanguageMode] = useState<LanguageMode>("en-IN");
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>("beginner");
   const [storageReady, setStorageReady] = useState(false);
 
   const [questions, setQuestions] = useState<PracticeQuestion[]>([]);
@@ -61,6 +65,14 @@ export function PracticeDashboard() {
         ) {
           setLanguageMode(savedLang);
         }
+        const savedDiff = sessionStorage.getItem(DIFFICULTY_STORAGE_KEY);
+        if (
+          savedDiff === "beginner" ||
+          savedDiff === "intermediate" ||
+          savedDiff === "advanced"
+        ) {
+          setDifficulty(savedDiff);
+        }
       } catch {
         // Ignore storage errors
       } finally {
@@ -79,6 +91,7 @@ export function PracticeDashboard() {
       const fetched = await practiceService.fetchQuestions(
         selectedCategoryId,
         languageMode,
+        difficulty,
       );
       if (!cancelled) {
         setQuestions(fetched);
@@ -104,7 +117,7 @@ export function PracticeDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [storageReady, selectedCategoryId, languageMode, questionsReloadKey]);
+  }, [storageReady, selectedCategoryId, languageMode, difficulty, questionsReloadKey]);
 
   useEffect(() => {
     if (!storageReady) return;
@@ -174,6 +187,18 @@ export function PracticeDashboard() {
     }
   };
 
+  const handleSelectDifficulty = (nextDifficulty: DifficultyLevel) => {
+    setDifficulty(nextDifficulty);
+    setLoadingQuestions(true);
+    setQuestionsError(null);
+    setStartError(null);
+    try {
+      sessionStorage.setItem(DIFFICULTY_STORAGE_KEY, nextDifficulty);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const handleStartPractice = async (
     categoryId: PracticeCategoryId,
     explicitQuestion?: PracticeQuestion | null,
@@ -186,6 +211,7 @@ export function PracticeDashboard() {
       const sessionRes = await practiceService.startSession({
         categoryId,
         languageMode,
+        difficulty,
       });
 
       const chosenQuestion =
@@ -193,10 +219,14 @@ export function PracticeDashboard() {
         questions[0] ??
         sessionRes.suggestedQuestion;
 
+      const resolvedDifficulty =
+        sessionRes.difficulty ?? difficulty;
+
       const params = new URLSearchParams({
         sessionId: sessionRes.sessionId,
         category: categoryId,
         lang: languageMode,
+        difficulty: resolvedDifficulty,
         attempt: "1",
       });
       if (chosenQuestion?.id) {
@@ -313,11 +343,13 @@ export function PracticeDashboard() {
           ))}
         </div>
 
+        <DifficultySelector value={difficulty} onChange={handleSelectDifficulty} />
+
         {/* Selected Situation Quick-Launch Bar */}
-        <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-dashed border-olive/55 bg-olive/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-dashed border-olive/55 bg-olive/10 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
             <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-deep-green uppercase">
-              SELECTED SITUATION · {selectedCategory.title}
+              SELECTED SITUATION · {selectedCategory.title} · {difficulty}
             </span>
             {loadingQuestions ? (
               <p className="mt-1.5 font-mono text-xs text-ink-secondary">

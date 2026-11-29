@@ -19,6 +19,7 @@ import {
   type AttemptComparisonData,
   type CreateAttemptInput,
   type CreateAttemptResult,
+  type DifficultyLevel,
   type EvaluateAttemptInput,
   type LanguageMode,
   type PracticeCategoryId,
@@ -185,6 +186,7 @@ function mapBackendQuestion(item: PracticeQuestionItem): PracticeQuestion {
   return {
     id: item.id,
     categoryId: category.id,
+    difficulty: item.difficulty,
     prompt: item.question_text,
     guidance:
       "Speak naturally in your own words. Focus on your main point first, then add one supporting detail.",
@@ -306,6 +308,7 @@ export const apiPracticeService: PracticeService = {
   async fetchQuestions(
     categoryId?: PracticeCategoryId,
     languageMode?: LanguageMode,
+    difficulty?: DifficultyLevel,
   ): Promise<PracticeQuestion[]> {
     const params = new URLSearchParams();
     if (categoryId) {
@@ -313,6 +316,9 @@ export const apiPracticeService: PracticeService = {
     }
     if (languageMode) {
       params.set("language", languageMode);
+    }
+    if (difficulty) {
+      params.set("difficulty", difficulty);
     }
     params.set("limit", "20");
 
@@ -333,12 +339,14 @@ export const apiPracticeService: PracticeService = {
         body: JSON.stringify({
           category: category.backendCategory,
           language: input.languageMode,
+          ...(input.difficulty ? { difficulty: input.difficulty } : {}),
         }),
       },
     );
 
     return {
       sessionId: data.session.id,
+      difficulty: data.session.difficulty ?? data.difficulty ?? null,
       suggestedQuestion: data.suggestedQuestion
         ? mapBackendQuestion(data.suggestedQuestion)
         : null,
@@ -519,6 +527,7 @@ export const apiPracticeService: PracticeService = {
     return {
       sessionId: detail.session.id,
       sessionStatus: detail.session.status,
+      sessionDifficulty: detail.session.difficulty ?? null,
       questionId: first.questionId,
       first,
       second,
@@ -540,6 +549,7 @@ export const apiPracticeService: PracticeService = {
         id: item.id,
         categoryId: category.id,
         categoryTitle: category.title,
+        difficulty: item.difficulty ?? null,
         status: item.status,
         startedAt: item.started_at,
         completedAt: item.completed_at ?? null,

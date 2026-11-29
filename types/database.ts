@@ -94,6 +94,7 @@ export type PracticeSessionRow = {
   id: string;
   user_id: string;
   category: PracticeCategory;
+  difficulty?: QuestionDifficulty | null;
   status: PracticeSessionStatus;
   started_at: string;
   completed_at: string | null;
@@ -105,6 +106,7 @@ export type PracticeSessionInsert = {
   id?: string;
   user_id: string;
   category: PracticeCategory;
+  difficulty?: QuestionDifficulty | null;
   status?: PracticeSessionStatus;
   started_at?: string;
   completed_at?: string | null;
@@ -113,6 +115,7 @@ export type PracticeSessionInsert = {
 };
 
 export type PracticeSessionUpdate = {
+  difficulty?: QuestionDifficulty | null;
   status?: PracticeSessionStatus;
   completed_at?: string | null;
 };

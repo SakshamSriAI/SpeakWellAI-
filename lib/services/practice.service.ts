@@ -148,6 +148,7 @@ export async function createPracticeSession(
     .insert({
       user_id: validUserId,
       category: payload.category,
+      ...(payload.difficulty ? { difficulty: payload.difficulty } : {}),
       status: "in_progress",
     })
     .select("*")
@@ -488,6 +489,7 @@ export function mapPracticeSessionToSummary(
   return {
     id: row.id,
     category: row.category,
+    difficulty: row.difficulty ?? null,
     status: row.status,
     started_at: row.started_at,
     completed_at: row.completed_at,
@@ -562,6 +564,7 @@ export async function startPracticeSession(
   const effectiveLanguage = payload.language ?? profile.preferred_language;
   const sessionRow = await createPracticeSession(supabase, validUserId, {
     category: payload.category,
+    ...(payload.difficulty ? { difficulty: payload.difficulty } : {}),
   });
 
   const matchingQuestions = await listActiveQuestions(supabase, {
