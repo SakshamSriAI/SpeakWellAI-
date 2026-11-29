@@ -110,14 +110,22 @@ describe("DeepgramStreamingClient", () => {
   it("connects with temporary token sub-protocol, flushes queued chunks, and emits partial & final transcripts", async () => {
     const states: DeepgramStreamingState[] = [];
     const partials: string[] = [];
-    const finals: Array<{ segment: string; fullTranscript: string }> = [];
+    const finals: Array<{
+      segment: string;
+      fullTranscript: string;
+      wordCount: number;
+    }> = [];
 
     const client = new DeepgramStreamingClient({
       languageMode: "en-IN",
       onStateChange: (s) => states.push(s),
       onPartialTranscript: (e) => partials.push(e.transcript),
       onFinalTranscript: (e) =>
-        finals.push({ segment: e.segment, fullTranscript: e.fullTranscript }),
+        finals.push({
+          segment: e.segment,
+          fullTranscript: e.fullTranscript,
+          wordCount: e.words.length,
+        }),
       deps: {
         fetchImpl: makeTokenFetch() as unknown as typeof fetch,
         WebSocketImpl: MockWebSocket,
@@ -156,7 +164,17 @@ describe("DeepgramStreamingClient", () => {
       type: "Results",
       is_final: true,
       speech_final: true,
-      channel: { alternatives: [{ transcript: "Hello world." }] },
+      channel: {
+        alternatives: [
+          {
+            transcript: "Hello world.",
+            words: [
+              { word: "hello", start: 0.2, end: 0.5, confidence: 0.98 },
+              { word: "world", start: 0.6, end: 0.9, confidence: 0.97 },
+            ],
+          },
+        ],
+      },
     });
     ws.triggerMessage({
       type: "Results",
@@ -167,8 +185,12 @@ describe("DeepgramStreamingClient", () => {
 
     expect(partials).toEqual(["Hello world"]);
     expect(finals).toEqual([
-      { segment: "Hello world.", fullTranscript: "Hello world." },
-      { segment: "How are you?", fullTranscript: "Hello world. How are you?" },
+      { segment: "Hello world.", fullTranscript: "Hello world.", wordCount: 2 },
+      {
+        segment: "How are you?",
+        fullTranscript: "Hello world. How are you?",
+        wordCount: 0,
+      },
     ]);
 
     client.stop();

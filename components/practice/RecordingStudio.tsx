@@ -8,6 +8,10 @@ import {
   type DeepgramStreamingState,
 } from "@/lib/services/deepgram-streaming.service";
 import {
+  LiveSpeakingMetricsTracker,
+  type LiveSpeakingMetricsSnapshot,
+} from "@/lib/services/live-speaking-metrics.service";
+import {
   PracticeApiError,
   type DifficultyLevel,
   type LanguageMode,
@@ -19,6 +23,7 @@ import {
 } from "@/types/practice-ui";
 import { AnalysisLoading } from "./AnalysisLoading";
 import { AudioWaveform } from "./AudioWaveform";
+import { LiveMetricsBar } from "./LiveMetricsBar";
 import { LiveTranscriptPanel } from "./LiveTranscriptPanel";
 import { QuestionPanel } from "./QuestionPanel";
 import { RecordingControls } from "./RecordingControls";
@@ -76,6 +81,18 @@ function normalizeDifficulty(
   }
   return null;
 }
+
+const INITIAL_LIVE_METRICS: LiveSpeakingMetricsSnapshot = {
+  wpm: null,
+  isWpmEstimate: false,
+  pace: null,
+  fillerCount: 0,
+  detectedFillers: [],
+  longPauseCount: 0,
+  shortPauseCount: 0,
+  wordCount: 0,
+  isFrozen: false,
+};
 
 export function RecordingStudio({
   initialSessionId,
@@ -155,6 +172,12 @@ export function RecordingStudio({
   const audioUrlRef = useRef<string | null>(null);
   const isStartingRef = useRef(false);
   const streamingRef = useRef<DeepgramStreamingClient | null>(null);
+  const metricsTrackerRef = useRef<LiveSpeakingMetricsTracker>(
+    new LiveSpeakingMetricsTracker(),
+  );
+  const [liveMetrics, setLiveMetrics] = useState<LiveSpeakingMetricsSnapshot>(
+    INITIAL_LIVE_METRICS,
+  );
   const [streamingState, setStreamingState] =
     useState<DeepgramStreamingState>("idle");
   const [liveFinalTranscript, setLiveFinalTranscript] = useState("");
@@ -361,6 +384,7 @@ export function RecordingStudio({
       streamingRef.current?.dispose();
       streamingRef.current = null;
       setStreamingState("idle");
+      setLiveMetrics(metricsTrackerRef.current.reset());
     }
     setRecordingState("requesting-permission");
 
@@ -458,6 +482,14 @@ export function RecordingStudio({
           onFinalTranscript: (event) => {
             setLiveFinalTranscript(event.fullTranscript);
             setLivePartialTranscript("");
+            setLiveMetrics(
+              metricsTrackerRef.current.ingestFinalSegment({
+                segment: event.segment,
+                words: event.words,
+                elapsedSeconds: elapsedRef.current,
+                languageMode,
+              }),
+            );
           },
           onError: (err) => {
             setStreamingNotice(
@@ -496,6 +528,7 @@ export function RecordingStudio({
   }, [cleanupMedia, isMockMode, languageMode, recordingState]);
 
   const stopRecording = useCallback(() => {
+    setLiveMetrics(metricsTrackerRef.current.freeze());
     streamingRef.current?.stop();
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state === "recording") {
@@ -510,6 +543,7 @@ export function RecordingStudio({
     setLiveFinalTranscript("");
     setLivePartialTranscript("");
     setStreamingNotice(null);
+    setLiveMetrics(metricsTrackerRef.current.reset());
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
@@ -750,13 +784,19 @@ export function RecordingStudio({
           </div>
 
           {!isMockMode && (
-            <LiveTranscriptPanel
-              streamingState={streamingState}
-              finalTranscript={liveFinalTranscript}
-              partialTranscript={livePartialTranscript}
-              streamingNotice={streamingNotice}
-              isRecording={recordingState === "recording"}
-            />
+            <>
+              <LiveMetricsBar
+                metrics={liveMetrics}
+                isRecording={recordingState === "recording"}
+              />
+              <LiveTranscriptPanel
+                streamingState={streamingState}
+                finalTranscript={liveFinalTranscript}
+                partialTranscript={livePartialTranscript}
+                streamingNotice={streamingNotice}
+                isRecording={recordingState === "recording"}
+              />
+            </>
           )}
 
           {/* Status / Error / Permission Message */}

@@ -24,6 +24,13 @@ export interface DeepgramStreamingError {
   recoverable: boolean;
 }
 
+export interface DeepgramStreamingWord {
+  word: string;
+  start: number;
+  end: number;
+  confidence: number;
+}
+
 export interface DeepgramPartialTranscriptEvent {
   transcript: string;
   speechFinal: boolean;
@@ -33,6 +40,7 @@ export interface DeepgramFinalTranscriptEvent {
   segment: string;
   fullTranscript: string;
   speechFinal: boolean;
+  words: DeepgramStreamingWord[];
 }
 
 export type DeepgramAudioChunk = Blob | ArrayBuffer | ArrayBufferView;
@@ -497,7 +505,16 @@ export class DeepgramStreamingClient {
       is_final?: boolean;
       speech_final?: boolean;
       channel?: {
-        alternatives?: Array<{ transcript?: string }>;
+        alternatives?: Array<{
+          transcript?: string;
+          words?: Array<{
+            word?: string;
+            punctuated_word?: string;
+            start?: number;
+            end?: number;
+            confidence?: number;
+          }>;
+        }>;
       };
     };
 
@@ -511,16 +528,44 @@ export class DeepgramStreamingClient {
       return;
     }
 
-    const transcript = parsed.channel?.alternatives?.[0]?.transcript?.trim() ?? "";
+    const alternative = parsed.channel?.alternatives?.[0];
+    const transcript = alternative?.transcript?.trim() ?? "";
     const speechFinal = Boolean(parsed.speech_final);
 
     if (parsed.is_final) {
       if (transcript.length > 0) {
+        const words: DeepgramStreamingWord[] = Array.isArray(alternative?.words)
+          ? alternative.words
+              .filter(
+                (w): w is {
+                  word?: string;
+                  punctuated_word?: string;
+                  start: number;
+                  end: number;
+                  confidence?: number;
+                } =>
+                  typeof w === "object" &&
+                  w !== null &&
+                  typeof w.start === "number" &&
+                  Number.isFinite(w.start) &&
+                  typeof w.end === "number" &&
+                  Number.isFinite(w.end),
+              )
+              .map((w) => ({
+                word: String(w.word ?? w.punctuated_word ?? "").trim(),
+                start: w.start,
+                end: w.end,
+                confidence: typeof w.confidence === "number" ? w.confidence : 0,
+              }))
+              .filter((w) => w.word.length > 0)
+          : [];
+
         this.finalSegments.push(transcript);
         this.options.onFinalTranscript?.({
           segment: transcript,
           fullTranscript: this.finalSegments.join(" "),
           speechFinal,
+          words,
         });
       } else {
         this.options.onPartialTranscript?.({
