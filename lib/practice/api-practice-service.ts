@@ -9,6 +9,7 @@ import type {
   PracticeQuestionItem,
   PracticeSessionDetailData,
   PracticeSessionHistoryData,
+  PersonalLearningPathData,
   ProgressDashboardData,
   SessionStatusData,
   SpeakingEvaluationData,
@@ -655,6 +656,15 @@ export const apiPracticeService: PracticeService = {
         : new Date().getTimezoneOffset();
     return fetchWithSessionRetry<ProgressDashboardData>(
       `/api/progress?tzOffset=${encodeURIComponent(String(offset))}`,
+      {
+        method: "GET",
+      },
+    );
+  },
+
+  async getLearningPath(): Promise<PersonalLearningPathData> {
+    return fetchWithSessionRetry<PersonalLearningPathData>(
+      "/api/learning-path",
       {
         method: "GET",
       },

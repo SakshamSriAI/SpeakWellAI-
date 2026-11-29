@@ -502,6 +502,57 @@ export const mockPracticeService: PracticeService = {
       deliveryMetrics: null,
     };
   },
+  async getLearningPath(): Promise<import("@/types/practice-ui").PersonalLearningPathData> {
+    return {
+      profile: {
+        evidenceCount: 0,
+        completedSessionCount: 0,
+        liveInsightsAttemptCount: 0,
+        confidenceLevel: "insufficient",
+        strongestSkill: null,
+        primaryFocusSkill: null,
+        strengths: [],
+        improvementAreas: [],
+        pacePattern: { status: "insufficient_data", averageWpm: null, naturalSharePct: null },
+        fillerPattern: { status: "insufficient_data", averageFillers: null, topFillers: [] },
+        pausePattern: { status: "insufficient_data", averageLongPauses: null },
+        skillTrends: [],
+        recentImprovementSummary: null,
+        consistencyDays: 0,
+        lastUpdatedAt: new Date().toISOString(),
+      },
+      recommendations: [
+        {
+          id: "mock-starter",
+          title: "Establish your speaking baseline",
+          explanation:
+            "Complete one short response so SpeakWellAI can learn your natural pace and areas to focus on.",
+          targetSkill: "general",
+          whyRecommended: "Demo mode baseline recommendation.",
+          suggestedDifficulty: "beginner",
+          estimatedMinutes: 3,
+          recommendedCategory: "hr_interview",
+          preferredLanguage: "en-IN",
+          evidence: ["Demo mode"],
+          actionLabel: "Start baseline practice",
+          recommendedQuestion: null,
+        },
+      ],
+      dailyPlan: {
+        title: "Establish your speaking baseline",
+        exerciseDescription:
+          "Complete one short response so SpeakWellAI can learn your natural pace and areas to focus on.",
+        targetSkill: "Balanced speaking",
+        estimatedMinutes: 3,
+        recommendedCategory: "hr_interview",
+        suggestedDifficulty: "beginner",
+        preferredLanguage: "en-IN",
+        recommendedQuestion: null,
+        ctaLabel: "Start baseline practice",
+        adaptedFromEvidenceCount: 0,
+      },
+    };
+  },
   async completeSession(): Promise<void> {
     return;
   },

@@ -345,3 +345,95 @@ export interface StreamingTokenData {
   expiresAt: string;
   streaming: DeepgramStreamingConfig;
 }
+
+export type LearningProfileConfidence =
+  | "insufficient"
+  | "emerging"
+  | "established";
+
+export type LearningTargetSkill =
+  | "fluency"
+  | "pacing"
+  | "clarity"
+  | "grammar"
+  | "vocabulary"
+  | "confidence"
+  | "general";
+
+export interface PersonalSkillSummary {
+  key: ProgressSkillKey;
+  label: string;
+  averageScore: number | null;
+  recentDelta: number | null;
+}
+
+export interface PersonalSpeakingProfile {
+  evidenceCount: number;
+  completedSessionCount: number;
+  liveInsightsAttemptCount: number;
+  confidenceLevel: LearningProfileConfidence;
+  strongestSkill: {
+    key: ProgressSkillKey;
+    label: string;
+    averageScore: number;
+  } | null;
+  primaryFocusSkill: {
+    key: ProgressSkillKey;
+    label: string;
+    averageScore: number;
+  } | null;
+  strengths: string[];
+  improvementAreas: string[];
+  pacePattern: {
+    status: "insufficient_data" | "steady" | "often_fast" | "often_slow";
+    averageWpm: number | null;
+    naturalSharePct: number | null;
+  };
+  fillerPattern: {
+    status: "insufficient_data" | "low" | "moderate" | "elevated";
+    averageFillers: number | null;
+    topFillers: string[];
+  };
+  pausePattern: {
+    status: "insufficient_data" | "balanced" | "frequent_long_pauses";
+    averageLongPauses: number | null;
+  };
+  skillTrends: PersonalSkillSummary[];
+  recentImprovementSummary: string | null;
+  consistencyDays: number;
+  lastUpdatedAt: string;
+}
+
+export interface AdaptiveRecommendation {
+  id: string;
+  title: string;
+  explanation: string;
+  targetSkill: LearningTargetSkill;
+  whyRecommended: string;
+  suggestedDifficulty: QuestionDifficulty;
+  estimatedMinutes: number;
+  recommendedCategory: PracticeCategory;
+  preferredLanguage: PreferredLanguage;
+  evidence: string[];
+  actionLabel: string;
+  recommendedQuestion: PracticeQuestionItem | null;
+}
+
+export interface DailyPracticePlan {
+  title: string;
+  exerciseDescription: string;
+  targetSkill: string;
+  estimatedMinutes: number;
+  recommendedCategory: PracticeCategory;
+  suggestedDifficulty: QuestionDifficulty;
+  preferredLanguage: PreferredLanguage;
+  recommendedQuestion: PracticeQuestionItem | null;
+  ctaLabel: string;
+  adaptedFromEvidenceCount: number;
+}
+
+export interface PersonalLearningPathData {
+  profile: PersonalSpeakingProfile;
+  recommendations: AdaptiveRecommendation[];
+  dailyPlan: DailyPracticePlan;
+}

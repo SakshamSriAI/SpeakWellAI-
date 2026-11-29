@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { PersonalLearningPath } from "@/components/progress/PersonalLearningPath";
 import { ScoreTrendChart } from "@/components/progress/ScoreTrendChart";
 import { practiceService } from "@/lib/practice/practice-service";
 import type {
+  PersonalLearningPathData,
   ProgressDashboardData,
   UserProfile,
 } from "@/types/practice-ui";
@@ -43,25 +45,30 @@ function formatDifficultyLabel(
 
 export function ProgressView() {
   const [data, setData] = useState<ProgressDashboardData | null>(null);
+  const [learningPath, setLearningPath] =
+    useState<PersonalLearningPathData | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const fetchDashboardData = useCallback(async () => {
     const tzOffset = new Date().getTimezoneOffset();
-    const [progressRes, profileRes] = await Promise.all([
+    const [progressRes, learningPathRes, profileRes] = await Promise.all([
       practiceService.getProgress(tzOffset),
+      practiceService.getLearningPath().catch(() => null),
       practiceService.getProfile().catch(() => null),
     ]);
-    return { progressRes, profileRes };
+    return { progressRes, learningPathRes, profileRes };
   }, []);
 
   const loadDashboard = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const { progressRes, profileRes } = await fetchDashboardData();
+      const { progressRes, learningPathRes, profileRes } =
+        await fetchDashboardData();
       setData(progressRes);
+      setLearningPath(learningPathRes);
       setProfile(profileRes);
     } catch (error) {
       const msg =
@@ -77,9 +84,10 @@ export function ProgressView() {
   useEffect(() => {
     let active = true;
     fetchDashboardData()
-      .then(({ progressRes, profileRes }) => {
+      .then(({ progressRes, learningPathRes, profileRes }) => {
         if (!active) return;
         setData(progressRes);
+        setLearningPath(learningPathRes);
         setProfile(profileRes);
         setErrorMessage(null);
       })
@@ -210,6 +218,9 @@ export function ProgressView() {
           </Link>
         </div>
       )}
+
+      {/* Personal Learning Path */}
+      <PersonalLearningPath data={learningPath} />
 
       {/* Overview Metrics */}
       <section

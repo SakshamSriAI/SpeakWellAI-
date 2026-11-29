@@ -220,10 +220,17 @@ export class PracticeApiError extends Error {
 }
 
 import type {
+  AdaptiveRecommendation,
+  DailyPracticePlan,
+  LearningProfileConfidence,
+  LearningTargetSkill,
   LiveInsightCoachingCategory,
   LiveInsightsCoachingEventItem,
   LiveInsightsFillerItem,
   LiveInsightsSummary,
+  PersonalLearningPathData,
+  PersonalSkillSummary,
+  PersonalSpeakingProfile,
   ProgressCategoryBreakdownItem,
   ProgressDashboardData,
   ProgressDeliveryMetrics,
@@ -238,10 +245,17 @@ import type {
 } from "@/types/api";
 
 export type {
+  AdaptiveRecommendation,
+  DailyPracticePlan,
+  LearningProfileConfidence,
+  LearningTargetSkill,
   LiveInsightCoachingCategory,
   LiveInsightsCoachingEventItem,
   LiveInsightsFillerItem,
   LiveInsightsSummary,
+  PersonalLearningPathData,
+  PersonalSkillSummary,
+  PersonalSpeakingProfile,
   ProgressCategoryBreakdownItem,
   ProgressDashboardData,
   ProgressDeliveryMetrics,
@@ -285,6 +299,7 @@ export interface PracticeService {
   getProfile(): Promise<UserProfile>;
   updateProfile(input: UpdateProfileInput): Promise<UserProfile>;
   getProgress(tzOffsetMinutes?: number): Promise<ProgressDashboardData>;
+  getLearningPath(): Promise<PersonalLearningPathData>;
   completeSession(sessionId: string): Promise<void>;
   getAnalysisResult(input: SubmitAttemptInput): Promise<AnalysisResult>;
   getAttemptComparison(questionId: string): Promise<AttemptComparisonData>;
