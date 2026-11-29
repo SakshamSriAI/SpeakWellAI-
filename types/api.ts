@@ -1,3 +1,10 @@
+import type {
+  PracticeCategory,
+  PracticeSessionStatus,
+  PreferredLanguage,
+  QuestionDifficulty,
+} from "./database";
+
 export interface ApiErrorDetail {
   code: string;
   message: string;
@@ -110,4 +117,65 @@ export interface SpeakingEvaluationData {
 export interface EvaluationResultData {
   attemptId: string;
   evaluation: SpeakingEvaluationData;
+}
+
+export interface PracticeQuestionItem {
+  id: string;
+  category: PracticeCategory;
+  difficulty: QuestionDifficulty;
+  question_text: string;
+  language: PreferredLanguage;
+}
+
+export interface PracticeQuestionsData {
+  questions: PracticeQuestionItem[];
+  count: number;
+}
+
+export interface PracticeSessionSummary {
+  id: string;
+  category: PracticeCategory;
+  status: PracticeSessionStatus;
+  started_at: string;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreatePracticeSessionData {
+  session: PracticeSessionSummary;
+  language: PreferredLanguage;
+  difficulty: QuestionDifficulty | null;
+  suggestedQuestion: PracticeQuestionItem | null;
+}
+
+export interface PracticeSessionHistoryData {
+  sessions: PracticeSessionSummary[];
+  count: number;
+}
+
+export interface PracticeAttemptItem {
+  id: string;
+  session_id: string;
+  question_id: string | null;
+  prompt_text: string;
+  transcript: string;
+  transcript_language: string | null;
+  attempt_number: number;
+  duration_seconds: number | null;
+  created_at: string;
+  evaluation: SpeakingEvaluationData | null;
+}
+
+export interface CreatePracticeAttemptData {
+  attempt: PracticeAttemptItem;
+}
+
+export interface PracticeSessionDetailData {
+  session: PracticeSessionSummary;
+  attempts: PracticeAttemptItem[];
+}
+
+export interface CompletePracticeSessionData {
+  session: PracticeSessionSummary;
 }

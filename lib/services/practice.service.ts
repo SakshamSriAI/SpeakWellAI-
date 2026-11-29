@@ -24,7 +24,19 @@ import type {
   SpeakingEvaluationRow,
 } from "@/types/database";
 import { PREFERRED_LANGUAGES } from "@/types/database";
-import type { SpeakingEvaluationData } from "@/types/api";
+import {
+  createPracticeAttemptBodySchema,
+  createPracticeSessionBodySchema,
+  listPracticeSessionsQuerySchema,
+} from "@/lib/validations/practice";
+import type {
+  CreatePracticeSessionData,
+  PracticeAttemptItem,
+  PracticeQuestionItem,
+  PracticeSessionDetailData,
+  PracticeSessionSummary,
+  SpeakingEvaluationData,
+} from "@/types/api";
 
 type TypedSupabaseClient = SupabaseClient<Database>;
 
@@ -455,6 +467,350 @@ export function mapSpeakingEvaluationRowToData(
     suggestions: row.improvement_suggestions,
     improved_response: row.improved_example_response ?? "",
     created_at: row.created_at,
+  };
+}
+
+export function mapPracticeQuestionToItem(
+  row: PracticeQuestionRow,
+): PracticeQuestionItem {
+  return {
+    id: row.id,
+    category: row.category,
+    difficulty: row.difficulty,
+    question_text: row.question_text,
+    language: row.language,
+  };
+}
+
+export function mapPracticeSessionToSummary(
+  row: PracticeSessionRow,
+): PracticeSessionSummary {
+  return {
+    id: row.id,
+    category: row.category,
+    status: row.status,
+    started_at: row.started_at,
+    completed_at: row.completed_at,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+export function mapPracticeAttemptToItem(
+  row: PracticeAttemptRow,
+  evaluation: SpeakingEvaluationData | null = null,
+): PracticeAttemptItem {
+  return {
+    id: row.id,
+    session_id: row.session_id,
+    question_id: row.question_id,
+    prompt_text: row.prompt_text,
+    transcript: row.transcript,
+    transcript_language: row.transcript_language,
+    attempt_number: row.attempt_number,
+    duration_seconds: row.duration_seconds,
+    created_at: row.created_at,
+    evaluation,
+  };
+}
+
+export async function getOwnedPracticeSession(
+  supabase: TypedSupabaseClient,
+  userId: string,
+  sessionId: string,
+): Promise<PracticeSessionRow> {
+  const validUserId = validateWithSchema(uuidSchema, userId);
+  const validSessionId = validateWithSchema(uuidSchema, sessionId);
+
+  const { data, error } = await supabase
+    .from("practice_sessions")
+    .select("*")
+    .eq("id", validSessionId)
+    .eq("user_id", validUserId)
+    .maybeSingle();
+
+  if (error) {
+    throwDbError("Unable to load practice session.", error);
+  }
+
+  if (!data) {
+    throw new AppError(
+      ERROR_CODES.NOT_FOUND,
+      "Practice session not found for the current user.",
+      404,
+    );
+  }
+
+  return data;
+}
+
+export async function startPracticeSession(
+  supabase: TypedSupabaseClient,
+  userId: string,
+  input: unknown,
+): Promise<CreatePracticeSessionData> {
+  const validUserId = validateWithSchema(uuidSchema, userId);
+  const payload = validateWithSchema(createPracticeSessionBodySchema, input);
+
+  let profile = await getOrCreateProfile(supabase, validUserId);
+  if (payload.language && payload.language !== profile.preferred_language) {
+    profile = await updateOwnProfile(supabase, validUserId, {
+      preferred_language: payload.language,
+    });
+  }
+
+  const effectiveLanguage = payload.language ?? profile.preferred_language;
+  const sessionRow = await createPracticeSession(supabase, validUserId, {
+    category: payload.category,
+  });
+
+  const matchingQuestions = await listActiveQuestions(supabase, {
+    category: payload.category,
+    ...(payload.difficulty ? { difficulty: payload.difficulty } : {}),
+    language: effectiveLanguage,
+    limit: 1,
+  });
+
+  return {
+    session: mapPracticeSessionToSummary(sessionRow),
+    language: effectiveLanguage,
+    difficulty: payload.difficulty ?? null,
+    suggestedQuestion: matchingQuestions[0]
+      ? mapPracticeQuestionToItem(matchingQuestions[0])
+      : null,
+  };
+}
+
+export async function listUserPracticeSessionHistory(
+  supabase: TypedSupabaseClient,
+  userId: string,
+  queryInput: unknown = {},
+): Promise<PracticeSessionSummary[]> {
+  const validUserId = validateWithSchema(uuidSchema, userId);
+  const filters = validateWithSchema(listPracticeSessionsQuerySchema, queryInput);
+
+  let query = supabase
+    .from("practice_sessions")
+    .select("*")
+    .eq("user_id", validUserId);
+
+  if (filters.status) {
+    query = query.eq("status", filters.status);
+  }
+  if (filters.category) {
+    query = query.eq("category", filters.category);
+  }
+
+  const { data, error } = await query
+    .order("created_at", { ascending: false })
+    .limit(filters.limit ?? 20);
+
+  if (error) {
+    throwDbError("Unable to load practice session history.", error);
+  }
+
+  return (data ?? []).map(mapPracticeSessionToSummary);
+}
+
+const MAX_ATTEMPT_INSERT_RETRIES = 3;
+
+export async function createNextPracticeAttempt(
+  supabase: TypedSupabaseClient,
+  userId: string,
+  input: unknown,
+): Promise<PracticeAttemptItem> {
+  const validUserId = validateWithSchema(uuidSchema, userId);
+  const payload = validateWithSchema(createPracticeAttemptBodySchema, input);
+
+  const session = await getOwnedPracticeSession(supabase, validUserId, payload.sessionId);
+
+  if (session.status === "completed") {
+    throw new AppError(
+      ERROR_CODES.SESSION_ALREADY_COMPLETED,
+      "Cannot create an attempt in a completed practice session.",
+      409,
+    );
+  }
+
+  if (session.status !== "in_progress") {
+    throw new AppError(
+      ERROR_CODES.SESSION_NOT_ACTIVE,
+      "Cannot create an attempt in an inactive practice session.",
+      409,
+    );
+  }
+
+  let resolvedPromptText = payload.promptText ?? "";
+  let resolvedQuestionId: string | null = null;
+
+  if (payload.questionId) {
+    const { data: question, error: questionError } = await supabase
+      .from("practice_questions")
+      .select("*")
+      .eq("id", payload.questionId)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (questionError) {
+      throwDbError("Unable to validate practice question.", questionError);
+    }
+
+    if (!question) {
+      throw new AppError(
+        ERROR_CODES.NOT_FOUND,
+        "Active practice question not found.",
+        404,
+      );
+    }
+
+    resolvedQuestionId = question.id;
+    resolvedPromptText = payload.promptText ?? question.question_text;
+  }
+
+  for (let attemptIdx = 0; attemptIdx < MAX_ATTEMPT_INSERT_RETRIES; attemptIdx++) {
+    const { data: latestAttempt, error: latestError } = await supabase
+      .from("practice_attempts")
+      .select("attempt_number")
+      .eq("session_id", session.id)
+      .eq("user_id", validUserId)
+      .order("attempt_number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (latestError) {
+      throwDbError("Unable to determine next attempt number.", latestError);
+    }
+
+    const nextAttemptNumber = (latestAttempt?.attempt_number ?? 0) + 1;
+    if (nextAttemptNumber > 100) {
+      throw new AppError(
+        ERROR_CODES.VALIDATION_ERROR,
+        "Maximum number of attempts (100) reached for this practice session.",
+        400,
+      );
+    }
+
+    const { data: created, error: insertError } = await supabase
+      .from("practice_attempts")
+      .insert({
+        session_id: session.id,
+        user_id: validUserId,
+        question_id: resolvedQuestionId,
+        prompt_text: resolvedPromptText,
+        transcript: "",
+        attempt_number: nextAttemptNumber,
+        duration_seconds: null,
+      })
+      .select("*")
+      .single();
+
+    if (!insertError && created) {
+      return mapPracticeAttemptToItem(created, null);
+    }
+
+    if (insertError && "code" in insertError && insertError.code === "23505") {
+      // Concurrent attempt creation collided on (session_id, attempt_number); retry.
+      continue;
+    }
+
+    throwDbError("Unable to create practice attempt.", insertError);
+  }
+
+  throw new AppError(
+    ERROR_CODES.SESSION_NOT_ACTIVE,
+    "Unable to allocate attempt number due to concurrent updates. Please retry.",
+    409,
+  );
+}
+
+export async function completePracticeSession(
+  supabase: TypedSupabaseClient,
+  userId: string,
+  sessionId: string,
+): Promise<PracticeSessionSummary> {
+  const validUserId = validateWithSchema(uuidSchema, userId);
+  const validSessionId = validateWithSchema(uuidSchema, sessionId);
+
+  const session = await getOwnedPracticeSession(supabase, validUserId, validSessionId);
+
+  if (session.status === "completed") {
+    throw new AppError(
+      ERROR_CODES.SESSION_ALREADY_COMPLETED,
+      "Practice session is already completed.",
+      409,
+    );
+  }
+
+  if (session.status !== "in_progress") {
+    throw new AppError(
+      ERROR_CODES.SESSION_NOT_ACTIVE,
+      "Only in-progress practice sessions can be completed.",
+      409,
+    );
+  }
+
+  const completedAt = new Date().toISOString();
+  const { data: updated, error } = await supabase
+    .from("practice_sessions")
+    .update({
+      status: "completed",
+      completed_at: completedAt,
+    })
+    .eq("id", validSessionId)
+    .eq("user_id", validUserId)
+    .eq("status", "in_progress")
+    .select("*")
+    .maybeSingle();
+
+  if (error) {
+    throwDbError("Unable to complete practice session.", error);
+  }
+
+  if (!updated) {
+    throw new AppError(
+      ERROR_CODES.SESSION_ALREADY_COMPLETED,
+      "Practice session is already completed or no longer active.",
+      409,
+    );
+  }
+
+  return mapPracticeSessionToSummary(updated);
+}
+
+export async function getOwnedPracticeSessionDetail(
+  supabase: TypedSupabaseClient,
+  userId: string,
+  sessionId: string,
+): Promise<PracticeSessionDetailData> {
+  const validUserId = validateWithSchema(uuidSchema, userId);
+  const validSessionId = validateWithSchema(uuidSchema, sessionId);
+
+  const session = await getOwnedPracticeSession(supabase, validUserId, validSessionId);
+  const attempts = await listSessionAttempts(supabase, validUserId, validSessionId);
+
+  const evaluationByAttemptId = new Map<string, SpeakingEvaluationData>();
+  if (attempts.length > 0) {
+    const attemptIds = attempts.map((attempt) => attempt.id);
+    const { data: evaluations, error: evalError } = await supabase
+      .from("speaking_evaluations")
+      .select("*")
+      .in("attempt_id", attemptIds)
+      .eq("user_id", validUserId);
+
+    if (evalError) {
+      throwDbError("Unable to load evaluations for practice session.", evalError);
+    }
+
+    for (const row of evaluations ?? []) {
+      evaluationByAttemptId.set(row.attempt_id, mapSpeakingEvaluationRowToData(row));
+    }
+  }
+
+  return {
+    session: mapPracticeSessionToSummary(session),
+    attempts: attempts.map((attempt) =>
+      mapPracticeAttemptToItem(attempt, evaluationByAttemptId.get(attempt.id) ?? null),
+    ),
   };
 }
 
