@@ -60,6 +60,24 @@ describe("Environment validation", () => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_demo_key";
     expect(hasPublicSupabaseEnv()).toBe(true);
     expect(getPublicSupabaseEnv().supabaseUrl).toBe("http://localhost:54321");
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://speakwell.supabase.co/";
+    expect(hasPublicSupabaseEnv()).toBe(true);
+  });
+
+  it("rejects Supabase URLs containing non-root paths, query strings, or hashes", () => {
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_demo_key";
+
+    for (const badUrl of [
+      "https://speakwell.supabase.co/rest/v1/",
+      "https://speakwell.supabase.co/auth/v1",
+      "https://speakwell.supabase.co/?foo=bar",
+      "https://speakwell.supabase.co/#section",
+    ]) {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = badUrl;
+      expect(hasPublicSupabaseEnv()).toBe(false);
+      expect(() => getPublicSupabaseEnv()).toThrow(ConfigurationError);
+    }
   });
 
   it("rejects missing, blank, or non-http public Supabase URLs", () => {

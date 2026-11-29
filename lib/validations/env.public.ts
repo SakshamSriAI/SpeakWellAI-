@@ -11,7 +11,15 @@ export const supabaseUrlSchema = z
       protocol: /^https?$/,
       error: "NEXT_PUBLIC_SUPABASE_URL must be a valid http(s) URL.",
     }),
-  );
+  )
+  .refine((value) => {
+    try {
+      const parsed = new URL(value);
+      return parsed.pathname === "/" && parsed.search === "" && parsed.hash === "";
+    } catch {
+      return false;
+    }
+  }, "NEXT_PUBLIC_SUPABASE_URL must be the base project URL without a path (for example, https://<project-ref>.supabase.co).");
 
 export const nonEmptySecretSchema = z
   .string()

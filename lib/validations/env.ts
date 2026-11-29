@@ -108,6 +108,26 @@ export function getDeepgramEnv(): { deepgramApiKey: string } {
   };
 }
 
+export function getGeminiEnv(): { geminiApiKey: string } {
+  assertServerRuntime();
+
+  const parsed = nonEmptySecretSchema.safeParse(process.env.GEMINI_API_KEY);
+  if (!parsed.success) {
+    throw new ConfigurationError(
+      "AI evaluation configuration is incomplete or invalid. Verify GEMINI_API_KEY in .env.local.",
+      {
+        internalDetails: {
+          failedKeys: ["GEMINI_API_KEY"],
+        },
+      },
+    );
+  }
+
+  return {
+    geminiApiKey: parsed.data,
+  };
+}
+
 /**
  * Inspects required Phase 1 and upcoming provider environment variables
  * without ever exposing secret values.

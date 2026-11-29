@@ -90,3 +90,24 @@ export interface TranscriptionResultData {
   attemptId: string;
   transcription: NormalizedTranscription;
 }
+
+export interface SpeakingEvaluationData {
+  id: string;
+  attemptId: string;
+  overall_score: number;
+  confidence_score: number;
+  clarity_score: number;
+  grammar_score: number;
+  fluency_score: number;
+  vocabulary_score: number;
+  feedback_summary: string;
+  strengths: string[];
+  suggestions: string[];
+  improved_response: string;
+  created_at: string;
+}
+
+export interface EvaluationResultData {
+  attemptId: string;
+  evaluation: SpeakingEvaluationData;
+}

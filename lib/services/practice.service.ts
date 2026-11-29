@@ -16,11 +16,15 @@ import {
 import type {
   Database,
   PracticeAttemptRow,
+  PracticeCategory,
   PracticeQuestionRow,
   PracticeSessionRow,
+  PreferredLanguage,
   ProfileRow,
   SpeakingEvaluationRow,
 } from "@/types/database";
+import { PREFERRED_LANGUAGES } from "@/types/database";
+import type { SpeakingEvaluationData } from "@/types/api";
 
 type TypedSupabaseClient = SupabaseClient<Database>;
 
@@ -345,10 +349,113 @@ export async function saveSpeakingEvaluation(
     .single();
 
   if (error || !data) {
+    if (error && "code" in error && error.code === "23505") {
+      throw new AppError(
+        ERROR_CODES.EVALUATION_ALREADY_EXISTS,
+        "This practice attempt has already been evaluated.",
+        409,
+        { cause: error },
+      );
+    }
     throwDbError("Unable to save speaking evaluation.", error);
   }
 
   return data;
+}
+
+export interface PracticeAttemptEvaluationContext {
+  category: PracticeCategory;
+  languageMode: PreferredLanguage;
+}
+
+function normalizeLanguageMode(
+  rawLanguage: string | null | undefined,
+): PreferredLanguage | null {
+  if (!rawLanguage) {
+    return null;
+  }
+  const trimmed = rawLanguage.trim();
+  if ((PREFERRED_LANGUAGES as readonly string[]).includes(trimmed)) {
+    return trimmed as PreferredLanguage;
+  }
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith("hi")) {
+    return "hi-IN";
+  }
+  if (lower === "multi" || lower.includes("hinglish")) {
+    return "hinglish";
+  }
+  if (lower.startsWith("en")) {
+    return "en-IN";
+  }
+  return null;
+}
+
+export async function getPracticeAttemptEvaluationContext(
+  supabase: TypedSupabaseClient,
+  userId: string,
+  attempt: Pick<PracticeAttemptRow, "session_id" | "transcript_language">,
+): Promise<PracticeAttemptEvaluationContext> {
+  const validUserId = validateWithSchema(uuidSchema, userId);
+  const validSessionId = validateWithSchema(uuidSchema, attempt.session_id);
+
+  const [sessionResult, profileResult] = await Promise.all([
+    supabase
+      .from("practice_sessions")
+      .select("category")
+      .eq("id", validSessionId)
+      .eq("user_id", validUserId)
+      .maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("preferred_language")
+      .eq("id", validUserId)
+      .maybeSingle(),
+  ]);
+
+  if (sessionResult.error) {
+    throwDbError("Unable to load practice session context.", sessionResult.error);
+  }
+  if (!sessionResult.data) {
+    throw new AppError(
+      ERROR_CODES.NOT_FOUND,
+      "Practice session not found for the current user.",
+      404,
+    );
+  }
+  if (profileResult.error) {
+    throwDbError("Unable to load user language preference.", profileResult.error);
+  }
+
+  const languageMode =
+    profileResult.data?.preferred_language ??
+    normalizeLanguageMode(attempt.transcript_language) ??
+    "en-IN";
+
+  return {
+    category: sessionResult.data.category,
+    languageMode,
+  };
+}
+
+export function mapSpeakingEvaluationRowToData(
+  row: SpeakingEvaluationRow,
+): SpeakingEvaluationData {
+  return {
+    id: row.id,
+    attemptId: row.attempt_id,
+    overall_score: row.overall_score ?? 0,
+    confidence_score: row.confidence_score ?? 0,
+    clarity_score: row.clarity_score ?? 0,
+    grammar_score: row.grammar_score ?? 0,
+    fluency_score: row.fluency_score ?? 0,
+    vocabulary_score: row.vocabulary_score ?? 0,
+    feedback_summary: row.feedback_summary ?? "",
+    strengths: row.strengths,
+    suggestions: row.improvement_suggestions,
+    improved_response: row.improved_example_response ?? "",
+    created_at: row.created_at,
+  };
 }
 
 export async function getSpeakingEvaluationForAttempt(
