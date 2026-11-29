@@ -1,9 +1,9 @@
 "use client";
 
-import type { CoachingEvent } from "@/lib/services/contextual-coaching.service";
+import type { UnifiedCoachingHint } from "@/lib/services/semantic-coaching.service";
 
 interface ContextualCoachingCardProps {
-  hint: CoachingEvent | null;
+  hint: UnifiedCoachingHint | null;
 }
 
 export function ContextualCoachingCard({ hint }: ContextualCoachingCardProps) {
@@ -12,6 +12,19 @@ export function ContextualCoachingCard({ hint }: ContextualCoachingCardProps) {
   }
 
   const isPositive = hint.tone === "positive";
+  const isContent = hint.source === "content";
+
+  const containerClasses = isPositive
+    ? "border-deep-green/35 bg-deep-green/8"
+    : isContent
+      ? "border-terracotta/30 bg-surface/75"
+      : "border-olive/35 bg-surface/65";
+
+  const badgeClasses = isPositive
+    ? "text-deep-green"
+    : isContent
+      ? "text-terracotta"
+      : "text-olive";
 
   return (
     <aside
@@ -19,29 +32,36 @@ export function ContextualCoachingCard({ hint }: ContextualCoachingCardProps) {
       role="status"
       aria-live="polite"
       data-testid="contextual-coaching-card"
-      className={`mt-3 rounded-xl border px-4 py-3 transition-opacity duration-300 motion-reduce:transition-none ${
-        isPositive
-          ? "border-deep-green/35 bg-deep-green/8"
-          : "border-olive/35 bg-surface/65"
-      }`}
+      data-coaching-source={hint.source}
+      className={`mt-3 rounded-xl border px-4 py-3 transition-opacity duration-300 motion-reduce:transition-none ${containerClasses}`}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span
-          className={`font-mono text-[10px] font-medium tracking-[0.14em] uppercase ${
-            isPositive ? "text-deep-green" : "text-olive"
-          }`}
+          className={`font-mono text-[10px] font-medium tracking-[0.14em] uppercase ${badgeClasses}`}
         >
-          {hint.title}
+          {hint.badgeLabel}
         </span>
-        {hint.supportingExplanation && (
-          <span className="text-[11px] text-ink-muted">
-            {hint.supportingExplanation}
-          </span>
+        {!isContent && hint.reason && (
+          <span className="text-[11px] text-ink-muted">{hint.reason}</span>
         )}
       </div>
-      <p className="mt-1 text-xs leading-relaxed text-ink sm:text-sm">
+      {isContent && hint.title && (
+        <p className="mt-1 text-xs font-semibold text-ink sm:text-sm">
+          {hint.title}
+        </p>
+      )}
+      <p
+        className={`${
+          isContent && hint.title ? "mt-0.5" : "mt-1"
+        } text-xs leading-relaxed text-ink sm:text-sm`}
+      >
         {hint.message}
       </p>
+      {isContent && hint.reason && (
+        <p className="mt-1.5 text-[11px] leading-snug text-ink-muted">
+          Why this tip: {hint.reason}
+        </p>
+      )}
     </aside>
   );
 }

@@ -3,11 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { practiceService } from "@/lib/practice/practice-service";
-import {
-  ContextualCoachingEngine,
-  type CoachingEvent,
-} from "@/lib/services/contextual-coaching.service";
+import { ContextualCoachingEngine } from "@/lib/services/contextual-coaching.service";
 import { buildLiveInsightsSummary } from "@/lib/services/live-insights.service";
+import {
+  CoachingOrchestrator,
+  SemanticCoachingController,
+  type UnifiedCoachingHint,
+} from "@/lib/services/semantic-coaching.service";
 import {
   DeepgramStreamingClient,
   type DeepgramStreamingState,
@@ -184,11 +186,15 @@ export function RecordingStudio({
   const coachingEngineRef = useRef<ContextualCoachingEngine>(
     new ContextualCoachingEngine(),
   );
+  const coachingOrchestratorRef = useRef<CoachingOrchestrator>(
+    new CoachingOrchestrator(),
+  );
+  const semanticCoachingRef = useRef<SemanticCoachingController | null>(null);
   const [liveMetrics, setLiveMetrics] = useState<LiveSpeakingMetricsSnapshot>(
     INITIAL_LIVE_METRICS,
   );
   const [activeCoachingHint, setActiveCoachingHint] =
-    useState<CoachingEvent | null>(null);
+    useState<UnifiedCoachingHint | null>(null);
   const [streamingState, setStreamingState] =
     useState<DeepgramStreamingState>("idle");
   const [liveFinalTranscript, setLiveFinalTranscript] = useState("");
@@ -356,6 +362,7 @@ export function RecordingStudio({
   useEffect(() => {
     return () => {
       cleanupMedia(true);
+      semanticCoachingRef.current?.reset();
       if (audioUrlRef.current) {
         URL.revokeObjectURL(audioUrlRef.current);
         audioUrlRef.current = null;
@@ -397,6 +404,17 @@ export function RecordingStudio({
       setStreamingState("idle");
       setLiveMetrics(metricsTrackerRef.current.reset());
       coachingEngineRef.current.reset();
+      coachingOrchestratorRef.current.reset();
+      semanticCoachingRef.current?.reset();
+      semanticCoachingRef.current = new SemanticCoachingController({
+        onSuggestion: (suggestion) => {
+          setActiveCoachingHint(
+            coachingOrchestratorRef.current.acceptSemanticSuggestion(
+              suggestion,
+            ),
+          );
+        },
+      });
       setActiveCoachingHint(null);
     }
     setRecordingState("requesting-permission");
@@ -502,11 +520,25 @@ export function RecordingStudio({
               languageMode,
             });
             setLiveMetrics(nextMetrics);
-            const nextHint = coachingEngineRef.current.evaluate({
+            const nextDeliveryHint = coachingEngineRef.current.evaluate({
               metrics: nextMetrics,
               elapsedSeconds: elapsedRef.current,
             });
-            setActiveCoachingHint(nextHint);
+            setActiveCoachingHint(
+              coachingOrchestratorRef.current.acceptDeliveryEvent(
+                nextDeliveryHint,
+              ),
+            );
+            void semanticCoachingRef.current?.ingestTranscript({
+              fullTranscript: event.fullTranscript,
+              elapsedSeconds: elapsedRef.current,
+              questionText: currentQuestion.prompt,
+              categoryId: resolvedCategory.id as PracticeCategoryId,
+              difficulty: sessionDifficulty,
+              languageMode,
+              sessionId: sessionId ?? undefined,
+              metrics: nextMetrics,
+            });
           },
           onError: (err) => {
             setStreamingNotice(
@@ -542,11 +574,21 @@ export function RecordingStudio({
     } finally {
       isStartingRef.current = false;
     }
-  }, [cleanupMedia, isMockMode, languageMode, recordingState]);
+  }, [
+    cleanupMedia,
+    currentQuestion.prompt,
+    isMockMode,
+    languageMode,
+    recordingState,
+    resolvedCategory.id,
+    sessionDifficulty,
+    sessionId,
+  ]);
 
   const stopRecording = useCallback(() => {
     setLiveMetrics(metricsTrackerRef.current.freeze());
     coachingEngineRef.current.freeze();
+    semanticCoachingRef.current?.freeze();
     streamingRef.current?.stop();
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state === "recording") {
@@ -563,6 +605,8 @@ export function RecordingStudio({
     setStreamingNotice(null);
     setLiveMetrics(metricsTrackerRef.current.reset());
     coachingEngineRef.current.reset();
+    coachingOrchestratorRef.current.reset();
+    semanticCoachingRef.current?.reset();
     setActiveCoachingHint(null);
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);

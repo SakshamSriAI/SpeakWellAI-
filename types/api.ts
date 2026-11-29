@@ -437,3 +437,37 @@ export interface PersonalLearningPathData {
   recommendations: AdaptiveRecommendation[];
   dailyPlan: DailyPracticePlan;
 }
+
+export type SemanticCoachingCategory =
+  | "answer_structure"
+  | "relevance"
+  | "specificity"
+  | "examples"
+  | "explanation"
+  | "clarity"
+  | "completeness"
+  | "repetition"
+  | "vocabulary_in_context";
+
+export type SemanticSuggestionStatus =
+  | "active"
+  | "addressed"
+  | "superseded"
+  | "dismissed";
+
+export interface SemanticCoachingPayload {
+  category: SemanticCoachingCategory;
+  topicKey: string;
+  title: string;
+  message: string;
+  reason: string;
+  evidence: string;
+  priority: "low" | "medium" | "high";
+  confidence: number;
+}
+
+export interface SemanticCoachingApiData {
+  shouldSuggest: boolean;
+  suggestion: SemanticCoachingPayload | null;
+  addressedPreviousTopicKeys: string[];
+}
