@@ -1,6 +1,7 @@
 import { DeepgramError, DeepgramTimeoutError } from "@deepgram/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  createDeepgramStreamingToken,
   resolveDeepgramLanguageConfig,
   transcribeAudioWithDeepgram,
 } from "@/lib/services/deepgram.service";
@@ -258,5 +259,53 @@ describe("Deepgram speech-to-text service", () => {
         { client: outageClient as never },
       ),
     ).rejects.toMatchObject({ statusCode: 503, code: ERROR_CODES.TRANSCRIPTION_UNAVAILABLE });
+  });
+
+  it("grants a short-lived streaming token with language config", async () => {
+    const grant = vi.fn().mockResolvedValue({
+      access_token: "dg-temp-jwt",
+      expires_in: 30,
+    });
+    const mockAuthClient = { auth: { v1: { tokens: { grant } } } } as never;
+
+    const tokenData = await createDeepgramStreamingToken(
+      { languageMode: "hinglish" },
+      { client: mockAuthClient, now: () => 1_700_000_000_000 },
+    );
+
+    expect(grant).toHaveBeenCalledWith(
+      { ttl_seconds: 30 },
+      { timeoutInSeconds: 10, maxRetries: 1 },
+    );
+    expect(tokenData).toEqual({
+      accessToken: "dg-temp-jwt",
+      expiresInSeconds: 30,
+      expiresAt: new Date(1_700_000_030_000).toISOString(),
+      streaming: {
+        websocketUrl: "wss://api.deepgram.com/v1/listen",
+        model: "nova-3",
+        language: "multi",
+        languageHints: ["en", "hi"],
+        interimResults: true,
+        smartFormat: true,
+        punctuate: true,
+        endpointingMs: 300,
+      },
+    });
+  });
+
+  it("rejects empty streaming token responses with TRANSCRIPTION_UNAVAILABLE", async () => {
+    const grant = vi.fn().mockResolvedValue({ access_token: "  ", expires_in: 30 });
+    const mockAuthClient = { auth: { v1: { tokens: { grant } } } } as never;
+
+    await expect(
+      createDeepgramStreamingToken(
+        { languageMode: "en-IN" },
+        { client: mockAuthClient },
+      ),
+    ).rejects.toMatchObject({
+      statusCode: 502,
+      code: ERROR_CODES.TRANSCRIPTION_UNAVAILABLE,
+    });
   });
 });

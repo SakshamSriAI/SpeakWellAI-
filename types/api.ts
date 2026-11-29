@@ -279,3 +279,21 @@ export interface ProgressDashboardData {
   nextFocus: ProgressNextFocusItem[];
   untaggedDifficultySessionCount: number;
 }
+
+export interface DeepgramStreamingConfig {
+  websocketUrl: string;
+  model: "nova-3";
+  language: string;
+  languageHints?: string[];
+  interimResults: true;
+  smartFormat: true;
+  punctuate: true;
+  endpointingMs: number;
+}
+
+export interface StreamingTokenData {
+  accessToken: string;
+  expiresInSeconds: number;
+  expiresAt: string;
+  streaming: DeepgramStreamingConfig;
+}

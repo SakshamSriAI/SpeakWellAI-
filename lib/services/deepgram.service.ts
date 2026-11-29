@@ -14,7 +14,12 @@ import {
   normalizeAndValidateAudioMimeType,
   validateAudioSize,
 } from "@/lib/validations/transcription";
-import type { NormalizedTranscription, TranscriptionWord } from "@/types/api";
+import type {
+  DeepgramStreamingConfig,
+  NormalizedTranscription,
+  StreamingTokenData,
+  TranscriptionWord,
+} from "@/types/api";
 import type { PreferredLanguage } from "@/types/database";
 
 const DEEPGRAM_MODEL = "nova-3";
@@ -293,6 +298,97 @@ export async function transcribeAudioWithDeepgram(
       languageMode: input.languageMode,
       mimeType: normalizedMimeType,
       byteLength: input.audioBuffer.byteLength,
+      error,
+    });
+    throw mapped;
+  }
+}
+
+const DEEPGRAM_STREAMING_WS_URL = "wss://api.deepgram.com/v1/listen";
+const DEEPGRAM_TOKEN_TTL_SECONDS = 30;
+const DEEPGRAM_TOKEN_TIMEOUT_SECONDS = 10;
+
+export interface DeepgramStreamingTokenDependencies {
+  client?: Pick<DeepgramClient, "auth">;
+  ttlSeconds?: number;
+  timeoutSeconds?: number;
+  now?: () => number;
+}
+
+/**
+ * Requests a short-lived Deepgram JWT (`POST /v1/auth/grant`) on the server
+ * so the browser can open a direct WebSocket to Deepgram without ever seeing
+ * `DEEPGRAM_API_KEY`.
+ */
+export async function createDeepgramStreamingToken(
+  input: { languageMode: PreferredLanguage },
+  deps?: DeepgramStreamingTokenDependencies,
+): Promise<StreamingTokenData> {
+  const languageConfig = resolveDeepgramLanguageConfig(input.languageMode);
+  const ttlSeconds = deps?.ttlSeconds ?? DEEPGRAM_TOKEN_TTL_SECONDS;
+  const timeoutSeconds = deps?.timeoutSeconds ?? DEEPGRAM_TOKEN_TIMEOUT_SECONDS;
+  const nowMs = (deps?.now ?? Date.now)();
+
+  const client =
+    deps?.client ??
+    new DeepgramClient({
+      apiKey: getDeepgramEnv().deepgramApiKey,
+    });
+
+  try {
+    const grantResponse = await client.auth.v1.tokens.grant(
+      { ttl_seconds: ttlSeconds },
+      {
+        timeoutInSeconds: timeoutSeconds,
+        maxRetries: 1,
+      },
+    );
+
+    const accessToken =
+      typeof grantResponse?.access_token === "string"
+        ? grantResponse.access_token.trim()
+        : "";
+
+    if (!accessToken) {
+      throw new ExternalServiceError(
+        ERROR_CODES.TRANSCRIPTION_UNAVAILABLE,
+        "Deepgram did not return a valid streaming access token.",
+        502,
+      );
+    }
+
+    const expiresInSeconds =
+      typeof grantResponse.expires_in === "number" &&
+      Number.isFinite(grantResponse.expires_in) &&
+      grantResponse.expires_in > 0
+        ? Math.round(grantResponse.expires_in)
+        : ttlSeconds;
+
+    const streaming: DeepgramStreamingConfig = {
+      websocketUrl: DEEPGRAM_STREAMING_WS_URL,
+      model: languageConfig.model,
+      language: languageConfig.language,
+      ...(languageConfig.language_hint
+        ? { languageHints: languageConfig.language_hint }
+        : {}),
+      interimResults: true,
+      smartFormat: true,
+      punctuate: true,
+      endpointingMs: 300,
+    };
+
+    return {
+      accessToken,
+      expiresInSeconds,
+      expiresAt: new Date(nowMs + expiresInSeconds * 1000).toISOString(),
+      streaming,
+    };
+  } catch (error) {
+    const mapped = mapDeepgramError(error);
+    logger.error("Deepgram streaming token grant failed", {
+      code: mapped.code,
+      statusCode: mapped.statusCode,
+      languageMode: input.languageMode,
       error,
     });
     throw mapped;

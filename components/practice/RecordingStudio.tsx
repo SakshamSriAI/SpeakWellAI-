@@ -4,6 +4,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { practiceService } from "@/lib/practice/practice-service";
 import {
+  DeepgramStreamingClient,
+  type DeepgramStreamingState,
+} from "@/lib/services/deepgram-streaming.service";
+import {
   PracticeApiError,
   type DifficultyLevel,
   type LanguageMode,
@@ -15,6 +19,7 @@ import {
 } from "@/types/practice-ui";
 import { AnalysisLoading } from "./AnalysisLoading";
 import { AudioWaveform } from "./AudioWaveform";
+import { LiveTranscriptPanel } from "./LiveTranscriptPanel";
 import { QuestionPanel } from "./QuestionPanel";
 import { RecordingControls } from "./RecordingControls";
 
@@ -149,6 +154,12 @@ export function RecordingStudio({
   const elapsedRef = useRef(0);
   const audioUrlRef = useRef<string | null>(null);
   const isStartingRef = useRef(false);
+  const streamingRef = useRef<DeepgramStreamingClient | null>(null);
+  const [streamingState, setStreamingState] =
+    useState<DeepgramStreamingState>("idle");
+  const [liveFinalTranscript, setLiveFinalTranscript] = useState("");
+  const [livePartialTranscript, setLivePartialTranscript] = useState("");
+  const [streamingNotice, setStreamingNotice] = useState<string | null>(null);
   const createdAttemptRef = useRef<{
     attemptId: string;
     attemptNumber: number;
@@ -298,6 +309,12 @@ export function RecordingStudio({
       }
       mediaStreamRef.current = null;
     }
+    if (detachRecorder) {
+      streamingRef.current?.dispose();
+      streamingRef.current = null;
+    } else {
+      streamingRef.current?.stop();
+    }
     mediaRecorderRef.current = null;
     setLiveLevels(undefined);
   }, []);
@@ -337,6 +354,14 @@ export function RecordingStudio({
 
     isStartingRef.current = true;
     setStatusMessage(null);
+    setLiveFinalTranscript("");
+    setLivePartialTranscript("");
+    setStreamingNotice(null);
+    if (!isMockMode) {
+      streamingRef.current?.dispose();
+      streamingRef.current = null;
+      setStreamingState("idle");
+    }
     setRecordingState("requesting-permission");
 
     try {
@@ -353,6 +378,7 @@ export function RecordingStudio({
       recorder.ondataavailable = (event) => {
         if (event.data && event.data.size > 0) {
           chunksRef.current.push(event.data);
+          streamingRef.current?.sendAudio(event.data);
         }
       };
 
@@ -417,8 +443,31 @@ export function RecordingStudio({
 
       elapsedRef.current = 0;
       setElapsedSeconds(0);
-      recorder.start();
+      recorder.start(250);
       setRecordingState("recording");
+
+      if (!isMockMode) {
+        const streamingClient = new DeepgramStreamingClient({
+          languageMode,
+          onStateChange: (nextState) => {
+            setStreamingState(nextState);
+          },
+          onPartialTranscript: (event) => {
+            setLivePartialTranscript(event.transcript);
+          },
+          onFinalTranscript: (event) => {
+            setLiveFinalTranscript(event.fullTranscript);
+            setLivePartialTranscript("");
+          },
+          onError: () => {
+            setStreamingNotice(
+              "Live preview unavailable — your audio is still recording locally.",
+            );
+          },
+        });
+        streamingRef.current = streamingClient;
+        void streamingClient.start();
+      }
 
       timerRef.current = window.setInterval(() => {
         elapsedRef.current += 1;
@@ -444,9 +493,10 @@ export function RecordingStudio({
     } finally {
       isStartingRef.current = false;
     }
-  }, [cleanupMedia, isMockMode, recordingState]);
+  }, [cleanupMedia, isMockMode, languageMode, recordingState]);
 
   const stopRecording = useCallback(() => {
+    streamingRef.current?.stop();
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state === "recording") {
       recorder.stop();
@@ -454,6 +504,12 @@ export function RecordingStudio({
   }, []);
 
   const discardRecording = useCallback(() => {
+    streamingRef.current?.dispose();
+    streamingRef.current = null;
+    setStreamingState("idle");
+    setLiveFinalTranscript("");
+    setLivePartialTranscript("");
+    setStreamingNotice(null);
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
@@ -692,6 +748,16 @@ export function RecordingStudio({
               }
             />
           </div>
+
+          {!isMockMode && (
+            <LiveTranscriptPanel
+              streamingState={streamingState}
+              finalTranscript={liveFinalTranscript}
+              partialTranscript={livePartialTranscript}
+              streamingNotice={streamingNotice}
+              isRecording={recordingState === "recording"}
+            />
+          )}
 
           {/* Status / Error / Permission Message */}
           {statusMessage && (
