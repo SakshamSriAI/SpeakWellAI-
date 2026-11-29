@@ -1,0 +1,81 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { PRACTICE_CATEGORIES } from "@/types/database";
+
+const MIGRATIONS_DIR = path.resolve(process.cwd(), "supabase/migrations");
+
+function readMigration(filename: string): string {
+  return fs.readFileSync(path.join(MIGRATIONS_DIR, filename), "utf8");
+}
+
+describe("Phase 2 SQL migrations consistency and security", () => {
+  it("contains ordered Phase 2 schema, RLS, and seed migration files", () => {
+    const files = fs.readdirSync(MIGRATIONS_DIR).sort();
+    expect(files).toEqual([
+      "20261129000100_phase2_core_schema.sql",
+      "20261129000200_phase2_rls_policies.sql",
+      "20261129000300_phase2_seed_practice_questions.sql",
+    ]);
+  });
+
+  it("defines all 5 core tables, composite ownership FKs, score checks, and updated_at triggers", () => {
+    const schemaSql = readMigration("20261129000100_phase2_core_schema.sql");
+
+    for (const table of [
+      "public.profiles",
+      "public.practice_questions",
+      "public.practice_sessions",
+      "public.practice_attempts",
+      "public.speaking_evaluations",
+    ]) {
+      expect(schemaSql).toContain(`create table if not exists ${table}`);
+    }
+
+    for (const category of PRACTICE_CATEGORIES) {
+      expect(schemaSql).toContain(`'${category}'`);
+    }
+
+    expect(schemaSql).toContain("between 0 and 100");
+    expect(schemaSql).toContain("duration_seconds >= 0 and duration_seconds <= 3600");
+    expect(schemaSql).toContain("practice_attempts_session_user_fk");
+    expect(schemaSql).toContain("speaking_evaluations_attempt_user_fk");
+    expect(schemaSql).toContain("trg_profiles_set_updated_at");
+    expect(schemaSql).toContain("trg_practice_sessions_set_updated_at");
+    expect(schemaSql).toContain("on_auth_user_created");
+    expect(schemaSql).not.toMatch(/audio_url|audio_blob|bytea/i);
+  });
+
+  it("enables RLS on every table, restricts update columns, and avoids broad USING (true) policies", () => {
+    const rlsSql = readMigration("20261129000200_phase2_rls_policies.sql");
+
+    for (const table of [
+      "public.profiles",
+      "public.practice_sessions",
+      "public.practice_attempts",
+      "public.speaking_evaluations",
+      "public.practice_questions",
+    ]) {
+      expect(rlsSql).toContain(`alter table ${table} enable row level security`);
+    }
+
+    expect(rlsSql.toLowerCase()).not.toContain("using (true)");
+    expect(rlsSql).toContain("using (auth.uid() = id)");
+    expect(rlsSql).toContain("using (auth.uid() = user_id)");
+    expect(rlsSql).toContain("using (is_active = true)");
+    expect(rlsSql).toContain("grant update (display_name, preferred_language, english_proficiency_level)");
+    expect(rlsSql).toContain("grant update (status, completed_at)");
+    expect(rlsSql).toContain("grant update (transcript, duration_seconds)");
+    expect(rlsSql).toContain("grant select on public.speaking_evaluations to authenticated");
+    expect(rlsSql).not.toContain("for insert\n  on public.speaking_evaluations");
+  });
+
+  it("seeds all 6 practice categories idempotently", () => {
+    const seedSql = readMigration("20261129000300_phase2_seed_practice_questions.sql");
+
+    for (const category of PRACTICE_CATEGORIES) {
+      expect(seedSql).toContain(`'${category}'`);
+    }
+    expect(seedSql.toLowerCase()).toContain("on conflict (id) do nothing");
+  });
+});

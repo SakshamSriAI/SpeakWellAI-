@@ -1,0 +1,129 @@
+import { z } from "zod";
+import {
+  ENGLISH_PROFICIENCY_LEVELS,
+  PRACTICE_CATEGORIES,
+  PRACTICE_SESSION_STATUSES,
+  PREFERRED_LANGUAGES,
+  QUESTION_DIFFICULTIES,
+} from "@/types/database";
+
+export const uuidSchema = z.uuid("Must be a valid UUID.");
+
+export const practiceCategorySchema = z.enum(PRACTICE_CATEGORIES);
+export const practiceSessionStatusSchema = z.enum(PRACTICE_SESSION_STATUSES);
+export const preferredLanguageSchema = z.enum(PREFERRED_LANGUAGES);
+export const englishProficiencyLevelSchema = z.enum(ENGLISH_PROFICIENCY_LEVELS);
+export const questionDifficultySchema = z.enum(QUESTION_DIFFICULTIES);
+
+export const scoreSchema = z
+  .number()
+  .int("Score must be a whole number.")
+  .min(0, "Score must be at least 0.")
+  .max(100, "Score cannot exceed 100.");
+
+export const durationSecondsSchema = z
+  .number()
+  .int("Duration must be an integer number of seconds.")
+  .min(0, "Duration cannot be negative.")
+  .max(3600, "Duration cannot exceed 3600 seconds.");
+
+export const attemptNumberSchema = z
+  .number()
+  .int("Attempt number must be an integer.")
+  .min(1, "Attempt number must be at least 1.")
+  .max(100, "Attempt number cannot exceed 100.");
+
+export const profileUpdateSchema = z
+  .object({
+    display_name: z
+      .string()
+      .trim()
+      .min(1, "Display name cannot be blank.")
+      .max(80, "Display name cannot exceed 80 characters.")
+      .nullable()
+      .optional(),
+    preferred_language: preferredLanguageSchema.optional(),
+    english_proficiency_level: englishProficiencyLevelSchema.nullable().optional(),
+  })
+  .strict();
+
+export const createPracticeSessionSchema = z
+  .object({
+    category: practiceCategorySchema,
+  })
+  .strict();
+
+export const updatePracticeSessionSchema = z
+  .object({
+    status: practiceSessionStatusSchema,
+    completed_at: z.iso.datetime({ offset: true }).nullable().optional(),
+  })
+  .strict()
+  .refine(
+    (data) => data.status !== "completed" || Boolean(data.completed_at),
+    "completed_at is required when marking a session as completed.",
+  );
+
+export const createPracticeAttemptSchema = z
+  .object({
+    session_id: uuidSchema,
+    question_id: uuidSchema.nullable().optional(),
+    prompt_text: z
+      .string()
+      .trim()
+      .min(1, "Prompt text is required.")
+      .max(2000, "Prompt text cannot exceed 2000 characters."),
+    transcript: z
+      .string()
+      .max(20000, "Transcript cannot exceed 20000 characters.")
+      .optional(),
+    attempt_number: attemptNumberSchema,
+    duration_seconds: durationSecondsSchema.nullable().optional(),
+  })
+  .strict();
+
+export const updatePracticeAttemptSchema = z
+  .object({
+    transcript: z
+      .string()
+      .max(20000, "Transcript cannot exceed 20000 characters.")
+      .optional(),
+    duration_seconds: durationSecondsSchema.nullable().optional(),
+  })
+  .strict();
+
+export const createSpeakingEvaluationSchema = z
+  .object({
+    attempt_id: uuidSchema,
+    overall_score: scoreSchema.nullable().optional(),
+    confidence_score: scoreSchema.nullable().optional(),
+    clarity_score: scoreSchema.nullable().optional(),
+    grammar_score: scoreSchema.nullable().optional(),
+    fluency_score: scoreSchema.nullable().optional(),
+    vocabulary_score: scoreSchema.nullable().optional(),
+    feedback_summary: z
+      .string()
+      .max(4000, "Feedback summary cannot exceed 4000 characters.")
+      .nullable()
+      .optional(),
+    strengths: z.array(z.string().trim().min(1).max(500)).max(20).optional(),
+    improvement_suggestions: z
+      .array(z.string().trim().min(1).max(500))
+      .max(20)
+      .optional(),
+    improved_example_response: z
+      .string()
+      .max(8000, "Improved example response cannot exceed 8000 characters.")
+      .nullable()
+      .optional(),
+  })
+  .strict();
+
+export const practiceQuestionsQuerySchema = z
+  .object({
+    category: practiceCategorySchema.optional(),
+    difficulty: questionDifficultySchema.optional(),
+    language: preferredLanguageSchema.optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+  })
+  .strict();
