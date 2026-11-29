@@ -228,6 +228,36 @@ export async function createPracticeAttempt(
   return data;
 }
 
+export async function getOwnedPracticeAttempt(
+  supabase: TypedSupabaseClient,
+  userId: string,
+  attemptId: string,
+): Promise<PracticeAttemptRow> {
+  const validUserId = validateWithSchema(uuidSchema, userId);
+  const validAttemptId = validateWithSchema(uuidSchema, attemptId);
+
+  const { data, error } = await supabase
+    .from("practice_attempts")
+    .select("*")
+    .eq("id", validAttemptId)
+    .eq("user_id", validUserId)
+    .maybeSingle();
+
+  if (error) {
+    throwDbError("Unable to verify practice attempt ownership.", error);
+  }
+
+  if (!data) {
+    throw new AppError(
+      ERROR_CODES.NOT_FOUND,
+      "Practice attempt not found for the current user.",
+      404,
+    );
+  }
+
+  return data;
+}
+
 export async function updatePracticeAttempt(
   supabase: TypedSupabaseClient,
   userId: string,

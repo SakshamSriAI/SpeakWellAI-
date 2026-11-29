@@ -88,6 +88,26 @@ export function getAdminSupabaseEnv(): AdminSupabaseEnv {
   };
 }
 
+export function getDeepgramEnv(): { deepgramApiKey: string } {
+  assertServerRuntime();
+
+  const parsed = nonEmptySecretSchema.safeParse(process.env.DEEPGRAM_API_KEY);
+  if (!parsed.success) {
+    throw new ConfigurationError(
+      "Speech-to-text configuration is incomplete or invalid. Verify DEEPGRAM_API_KEY in .env.local.",
+      {
+        internalDetails: {
+          failedKeys: ["DEEPGRAM_API_KEY"],
+        },
+      },
+    );
+  }
+
+  return {
+    deepgramApiKey: parsed.data,
+  };
+}
+
 /**
  * Inspects required Phase 1 and upcoming provider environment variables
  * without ever exposing secret values.

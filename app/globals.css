@@ -1,24 +1,185 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #F3EBDD;
+  --bg-secondary: #ECE2D0;
+  --surface: #E5D8C2;
+  --surface-elevated: #FAF5EC;
+  --ink: #292D27;
+  --ink-secondary: #585D53;
+  --olive: #697653;
+  --deep-green: #034F46;
+  --terracotta: #B47B53;
+  --border-paper: #D5C7AE;
+  --paper-shadow: rgba(41, 45, 39, 0.08);
+}
+
+.dark {
+  --bg: #292720;
+  --bg-secondary: #322F26;
+  --surface: #3B382E;
+  --surface-elevated: #464133;
+  --ink: #F3EBDD;
+  --ink-secondary: #C7BDA7;
+  --olive: #A0A77C;
+  --deep-green: #7AB3A8;
+  --terracotta: #C58D64;
+  --border-paper: #514B3E;
+  --paper-shadow: rgba(12, 11, 8, 0.36);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-bg-secondary: var(--bg-secondary);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-olive: var(--olive);
+  --color-deep-green: var(--deep-green);
+  --color-terracotta: var(--terracotta);
+  --color-border-paper: var(--border-paper);
+
+  --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-script: var(--font-allura), cursive;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Subtle archival paper grain texture using SVG noise */
+.paper-grain {
+  background-image: radial-gradient(
+      circle at 18% 12%,
+      rgba(180, 123, 83, 0.06) 0%,
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 82% 78%,
+      rgba(105, 118, 83, 0.07) 0%,
+      transparent 46%
+    );
+}
+
+.ruled-paper {
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(100% - 1px),
+    var(--border-paper) 1px
+  );
+  background-size: 100% 2rem;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes gentleFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes wavePulse {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes tickerScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes recPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+.animate-enter {
+  animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-enter-delay-1 {
+  animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.animate-enter-delay-2 {
+  animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+.animate-enter-delay-3 {
+  animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+.animate-float-slow {
+  animation: gentleFloat 6.5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: gentleFloat 7.5s ease-in-out 1.2s infinite;
+}
+
+.animate-wave-bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wavePulse 2.4s ease-in-out infinite;
+}
+
+.animate-rec-dot {
+  animation: recPulse 2s ease-in-out infinite;
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: tickerScroll 34s linear infinite;
+}
+
+.ticker-wrapper:hover .animate-ticker {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-enter,
+  .animate-enter-delay-1,
+  .animate-enter-delay-2,
+  .animate-enter-delay-3,
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-wave-bar,
+  .animate-rec-dot,
+  .animate-ticker {
+    animation: none !important;
+    transform: none !important;
+  }
 }

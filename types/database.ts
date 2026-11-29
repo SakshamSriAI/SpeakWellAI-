@@ -124,6 +124,7 @@ export type PracticeAttemptRow = {
   question_id: string | null;
   prompt_text: string;
   transcript: string;
+  transcript_language: string | null;
   attempt_number: number;
   duration_seconds: number | null;
   created_at: string;
@@ -136,6 +137,7 @@ export type PracticeAttemptInsert = {
   question_id?: string | null;
   prompt_text: string;
   transcript?: string;
+  transcript_language?: string | null;
   attempt_number: number;
   duration_seconds?: number | null;
   created_at?: string;
@@ -143,6 +145,7 @@ export type PracticeAttemptInsert = {
 
 export type PracticeAttemptUpdate = {
   transcript?: string;
+  transcript_language?: string | null;
   duration_seconds?: number | null;
 };
 

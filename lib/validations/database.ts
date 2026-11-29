@@ -88,6 +88,13 @@ export const updatePracticeAttemptSchema = z
       .string()
       .max(20000, "Transcript cannot exceed 20000 characters.")
       .optional(),
+    transcript_language: z
+      .string()
+      .trim()
+      .min(2, "Language tag must be at least 2 characters.")
+      .max(32, "Language tag cannot exceed 32 characters.")
+      .nullable()
+      .optional(),
     duration_seconds: durationSecondsSchema.nullable().optional(),
   })
   .strict();

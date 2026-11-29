@@ -12,6 +12,9 @@ export type {
   SessionStatus,
   SessionStatusData,
   SessionUserSummary,
+  TranscriptionResultData,
+  TranscriptionWord,
+  NormalizedTranscription,
 } from "./api";
 
 export type {

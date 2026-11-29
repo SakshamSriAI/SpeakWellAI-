@@ -16,6 +16,7 @@ describe("Phase 2 SQL migrations consistency and security", () => {
       "20261129000100_phase2_core_schema.sql",
       "20261129000200_phase2_rls_policies.sql",
       "20261129000300_phase2_seed_practice_questions.sql",
+      "20261129000400_phase3_attempt_language.sql",
     ]);
   });
 

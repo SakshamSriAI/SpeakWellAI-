@@ -67,3 +67,26 @@ export interface SessionStatusData {
 export interface InitializeSessionData extends SessionStatusData {
   created: boolean;
 }
+
+export interface TranscriptionWord {
+  word: string;
+  start: number;
+  end: number;
+  confidence: number;
+}
+
+export interface NormalizedTranscription {
+  transcript: string;
+  requestedLanguageMode: "en-IN" | "hi-IN" | "hinglish";
+  detectedLanguage: string | null;
+  durationSeconds: number;
+  confidence: number | null;
+  isEmptySpeech: boolean;
+  isLowConfidence: boolean;
+  words: TranscriptionWord[];
+}
+
+export interface TranscriptionResultData {
+  attemptId: string;
+  transcription: NormalizedTranscription;
+}
