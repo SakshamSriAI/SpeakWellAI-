@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -54,12 +55,12 @@ export function Navbar() {
         <div className="flex items-center gap-2.5 sm:gap-3">
           <ThemeToggle />
 
-          <a
-            href="#how-it-works"
+          <Link
+            href="/practice"
             className="hidden sm:inline-flex items-center justify-center rounded-full bg-deep-green px-4 py-2 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] transition-all duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
           >
             Start Practising
-          </a>
+          </Link>
 
           {/* Mobile Menu Button */}
           <button
@@ -119,13 +120,13 @@ export function Navbar() {
                 {item.label}
               </a>
             ))}
-            <a
-              href="#how-it-works"
+            <Link
+              href="/practice"
               onClick={() => setMobileOpen(false)}
               className="mt-1 inline-flex items-center justify-center rounded-full bg-deep-green px-4 py-2.5 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
             >
               Start Practising
-            </a>
+            </Link>
           </nav>
         </div>
       )}

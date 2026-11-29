@@ -29,10 +29,7 @@ export function ProblemSection() {
         </div>
 
         {/* Editorial Manuscript Comparison Visual */}
-        <div
-          id="how-it-works"
-          className="mt-12 rounded-2xl border border-border-paper bg-surface-elevated p-5 shadow-[0_16px_38px_-18px_var(--paper-shadow)] sm:mt-14 sm:p-8 lg:p-10"
-        >
+        <div className="mt-12 rounded-2xl border border-border-paper bg-surface-elevated p-5 shadow-[0_16px_38px_-18px_var(--paper-shadow)] sm:mt-14 sm:p-8 lg:p-10">
           {/* Manuscript Top Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-paper pb-4">
             <div className="flex items-center gap-3">

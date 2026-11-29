@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { HeroWaveform } from "./HeroWaveform";
 
 export function HeroSection() {
@@ -63,8 +64,8 @@ export function HeroSection() {
 
             {/* CTAs */}
             <div className="animate-enter-delay-3 mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
-              <a
-                href="#how-it-works"
+              <Link
+                href="/practice"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-deep-green px-6 py-3.5 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
               >
                 <span>Start Practising</span>
@@ -81,7 +82,7 @@ export function HeroSection() {
                   <path d="M5 12h14" />
                   <path d="m12 5 7 7-7 7" />
                 </svg>
-              </a>
+              </Link>
 
               <a
                 href="#why-speakwell"
@@ -108,7 +109,7 @@ export function HeroSection() {
             <div className="relative mx-auto max-w-lg lg:max-w-none">
               {/* Background stacked paper sheet (stationery layer) */}
               <div
-                className="pointer-events-none absolute -inset-x-2 top-4 bottom-2 hidden rounded-2xl border border-border-paper bg-surface/65 sm:block lg:-right-3 lg:left-4 lg:rotate-1"
+                className="pointer-events-none absolute -inset-x-2 top-3 bottom-5 hidden rounded-2xl border border-border-paper bg-surface/65 sm:block lg:-right-3 lg:left-4 lg:rotate-1"
                 aria-hidden="true"
               />
 
@@ -136,11 +137,11 @@ export function HeroSection() {
 
                 {/* Floating Practice-Question Card (recomposed cleanly on mobile, overlapping on desktop) */}
                 <div className="mt-4 rounded-xl border border-border-paper bg-bg p-4 shadow-sm sm:mt-5 lg:-mr-6 lg:ml-6 animate-float-slow">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-terracotta uppercase">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-terracotta uppercase whitespace-nowrap">
                       02 · PRACTICE PROMPT
                     </span>
-                    <span className="rounded bg-surface px-2 py-0.5 font-mono text-[10px] text-ink-secondary">
+                    <span className="rounded bg-surface px-2 py-0.5 font-mono text-[10px] text-ink-secondary whitespace-nowrap">
                       EN / HI / HINGLISH
                     </span>
                   </div>
@@ -182,7 +183,7 @@ export function HeroSection() {
               </div>
 
               {/* Subtle archival footnote below composition */}
-              <div className="mt-3 flex items-center justify-between px-1 font-mono text-[10px] tracking-wider text-ink-secondary">
+              <div className="mt-5 flex items-center justify-between px-1 font-mono text-[10px] tracking-wider text-ink-secondary">
                 <span>ILLUSTRATIVE PRACTICE JOURNAL</span>
                 <span>SPEAKWELL // VOL. 01</span>
               </div>
