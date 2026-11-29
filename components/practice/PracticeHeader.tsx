@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountControl } from "@/components/auth/AccountControl";
 import { ThemeToggle } from "@/components/landing/ThemeToggle";
 
 interface PracticeHeaderProps {
@@ -42,14 +43,16 @@ export function PracticeHeader({
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border-paper bg-surface-elevated/70 px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-olive hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border-paper bg-surface-elevated/70 px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-olive hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
           >
             <span aria-hidden="true">←</span>
-            <span>{backLabel}</span>
+            <span className="hidden sm:inline">{backLabel}</span>
+            <span className="sm:hidden">Back</span>
           </Link>
+          <AccountControl />
           <ThemeToggle />
         </div>
       </div>

@@ -59,6 +59,7 @@ export interface SessionUserSummary {
   id: string;
   isAnonymous: boolean;
   email: string | null;
+  displayName?: string | null;
   authProvider: string;
   createdAt: string;
 }

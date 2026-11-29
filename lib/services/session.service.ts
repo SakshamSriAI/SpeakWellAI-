@@ -39,11 +39,17 @@ function mapSafeUser(user: User): SessionUserSummary {
       : typeof user.app_metadata?.provider === "string"
         ? user.app_metadata.provider
         : "email";
+  const rawDisplayName = user.user_metadata?.display_name;
+  const displayName =
+    typeof rawDisplayName === "string" && rawDisplayName.trim().length > 0
+      ? rawDisplayName.trim()
+      : null;
 
   return {
     id: user.id,
     isAnonymous,
     email: user.email && user.email.trim().length > 0 ? user.email : null,
+    ...(displayName ? { displayName } : {}),
     authProvider: provider,
     createdAt: user.created_at,
   };

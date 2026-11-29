@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AccountControl } from "@/components/auth/AccountControl";
 import { ThemeToggle } from "./ThemeToggle";
 
 const navLinks = [
@@ -52,7 +53,8 @@ export function Navbar() {
         </nav>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <AccountControl />
           <ThemeToggle />
 
           <Link
