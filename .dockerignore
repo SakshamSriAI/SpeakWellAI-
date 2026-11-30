@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+supabase/.temp
+npm-debug.log*
+.DS_Store
+*.tsbuildinfo
