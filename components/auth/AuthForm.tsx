@@ -21,7 +21,7 @@ const googleAuthEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true"
 export function AuthForm({ mode, redirectTo, oauthError }: AuthFormProps) {
   const router = useRouter();
   const isSignup = mode === "signup";
-  const safeNext = sanitizeRedirectPath(redirectTo, "/practice");
+  const safeNext = sanitizeRedirectPath(redirectTo, "/progress");
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -373,7 +373,7 @@ export function AuthForm({ mode, redirectTo, oauthError }: AuthFormProps) {
         </p>
 
         <Link
-          href={safeNext}
+          href="/practice"
           className="inline-flex items-center justify-center rounded-full border border-border-paper bg-bg px-4 py-2 font-mono text-[11px] text-ink-secondary transition-colors hover:border-olive hover:text-ink"
         >
           Continue as Guest →

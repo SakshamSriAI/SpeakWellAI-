@@ -17,7 +17,7 @@ interface StartPractisingLinkProps {
 export function StartPractisingLink({
   className,
   children,
-  destination = "/practice",
+  destination = "/progress",
   onNavigate,
 }: StartPractisingLinkProps) {
   const signupHref = `/signup?next=${encodeURIComponent(destination)}`;

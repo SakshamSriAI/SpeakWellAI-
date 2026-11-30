@@ -6,7 +6,7 @@ import { hasPublicSupabaseEnv } from "@/lib/validations/env.public";
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const nextPath = sanitizeRedirectPath(url.searchParams.get("next"), "/practice");
+  const nextPath = sanitizeRedirectPath(url.searchParams.get("next"), "/progress");
 
   if (!code || !hasPublicSupabaseEnv()) {
     return NextResponse.redirect(new URL("/login?error=oauth_failed", url.origin));
