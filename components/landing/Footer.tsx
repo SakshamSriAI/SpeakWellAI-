@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { StartPractisingLink } from "@/components/auth/StartPractisingLink";
 
 export function Footer() {
   return (
@@ -31,12 +31,9 @@ export function Footer() {
             >
               Why SpeakWellAI
             </a>
-            <Link
-              href="/practice"
-              className="text-deep-green transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-deep-green"
-            >
+            <StartPractisingLink className="text-deep-green transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-deep-green">
               Start practising
-            </Link>
+            </StartPractisingLink>
           </nav>
 
           <p className="font-mono text-[11px] text-ink-secondary/85">

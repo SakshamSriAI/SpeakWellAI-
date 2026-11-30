@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { AccountControl } from "@/components/auth/AccountControl";
+import { StartPractisingLink } from "@/components/auth/StartPractisingLink";
 import { ThemeToggle } from "./ThemeToggle";
 
 const navLinks = [
@@ -54,15 +53,11 @@ export function Navbar() {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <AccountControl />
           <ThemeToggle />
 
-          <Link
-            href="/practice"
-            className="hidden sm:inline-flex items-center justify-center rounded-full bg-deep-green px-4 py-2 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] transition-all duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
-          >
+          <StartPractisingLink className="hidden sm:inline-flex items-center justify-center rounded-full bg-deep-green px-4 py-2 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] transition-all duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green">
             Start Practising
-          </Link>
+          </StartPractisingLink>
 
           {/* Mobile Menu Button */}
           <button
@@ -122,13 +117,12 @@ export function Navbar() {
                 {item.label}
               </a>
             ))}
-            <Link
-              href="/practice"
-              onClick={() => setMobileOpen(false)}
+            <StartPractisingLink
+              onNavigate={() => setMobileOpen(false)}
               className="mt-1 inline-flex items-center justify-center rounded-full bg-deep-green px-4 py-2.5 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
             >
               Start Practising
-            </Link>
+            </StartPractisingLink>
           </nav>
         </div>
       )}

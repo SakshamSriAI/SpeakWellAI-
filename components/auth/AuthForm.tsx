@@ -8,6 +8,7 @@ import { practiceService } from "@/lib/practice/practice-service";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { sanitizeRedirectPath } from "@/lib/validations/auth";
 import type { ApiResponse } from "@/types/api";
+import { invalidateSessionStatusCache } from "./session-status-cache";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -124,6 +125,7 @@ export function AuthForm({ mode, redirectTo, oauthError }: AuthFormProps) {
       }
 
       resetSessionClientCache();
+      invalidateSessionStatusCache();
 
       if (isSignup && json.data.requiresEmailConfirmation) {
         setConfirmationMessage(
@@ -217,13 +219,13 @@ export function AuthForm({ mode, redirectTo, oauthError }: AuthFormProps) {
       </div>
 
       <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-        {isSignup ? "Create your account" : "Log in to SpeakWellAI"}
+        {isSignup ? "Create your account" : "Welcome back"}
       </h1>
 
       <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
         {isSignup
-          ? "Already practised as a guest? Signing up keeps your existing sessions and feedback."
-          : "Optional—you can always practise as a guest without an account."}
+          ? "Save your progress and keep improving."
+          : "Continue your speaking journey."}
       </p>
 
       {errorMessage && (
@@ -363,7 +365,7 @@ export function AuthForm({ mode, redirectTo, oauthError }: AuthFormProps) {
         <p>
           {isSignup ? "Already have an account? " : "New to SpeakWellAI? "}
           <Link
-            href={isSignup ? "/login" : "/signup"}
+            href={`${isSignup ? "/login" : "/signup"}?next=${encodeURIComponent(safeNext)}`}
             className="font-medium text-deep-green underline-offset-4 hover:underline"
           >
             {isSignup ? "Log in" : "Create an account"}
@@ -371,7 +373,7 @@ export function AuthForm({ mode, redirectTo, oauthError }: AuthFormProps) {
         </p>
 
         <Link
-          href="/practice"
+          href={safeNext}
           className="inline-flex items-center justify-center rounded-full border border-border-paper bg-bg px-4 py-2 font-mono text-[11px] text-ink-secondary transition-colors hover:border-olive hover:text-ink"
         >
           Continue as Guest →

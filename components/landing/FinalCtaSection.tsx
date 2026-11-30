@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { StartPractisingLink } from "@/components/auth/StartPractisingLink";
 import { Reveal } from "./Reveal";
 
 export function FinalCtaSection() {
@@ -37,10 +37,7 @@ export function FinalCtaSection() {
           </p>
 
           <div className="mt-9 flex justify-center">
-            <Link
-              href="/practice"
-              className="inline-flex items-center justify-center gap-2.5 rounded-full bg-deep-green px-7 py-4 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
-            >
+            <StartPractisingLink className="inline-flex items-center justify-center gap-2.5 rounded-full bg-deep-green px-7 py-4 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green">
               <span>Start Practising</span>
               <svg
                 className="h-4 w-4"
@@ -55,7 +52,7 @@ export function FinalCtaSection() {
                 <path d="M5 12h14" />
                 <path d="m12 5 7 7-7 7" />
               </svg>
-            </Link>
+            </StartPractisingLink>
           </div>
         </Reveal>
       </div>

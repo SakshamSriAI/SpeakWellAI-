@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { StartPractisingLink } from "@/components/auth/StartPractisingLink";
 import { HeroWaveform } from "./HeroWaveform";
 
 export function HeroSection() {
@@ -64,10 +64,7 @@ export function HeroSection() {
 
             {/* CTAs */}
             <div className="animate-enter-delay-3 mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
-              <Link
-                href="/practice"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-deep-green px-6 py-3.5 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
-              >
+              <StartPractisingLink className="inline-flex items-center justify-center gap-2 rounded-full bg-deep-green px-6 py-3.5 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green">
                 <span>Start Practising</span>
                 <svg
                   className="h-4 w-4"
@@ -82,7 +79,7 @@ export function HeroSection() {
                   <path d="M5 12h14" />
                   <path d="m12 5 7 7-7 7" />
                 </svg>
-              </Link>
+              </StartPractisingLink>
 
               <a
                 href="#why-speakwell"

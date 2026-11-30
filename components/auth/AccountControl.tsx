@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { resetSessionClientCache } from "@/lib/practice/api-practice-service";
-import type { ApiResponse, SessionStatusData } from "@/types/api";
+import type { SessionStatusData } from "@/types/api";
+import {
+  getClientSessionStatus,
+  invalidateSessionStatusCache,
+  isRegisteredAuthenticatedSession,
+} from "./session-status-cache";
 
 export function AccountControl() {
   const router = useRouter();
@@ -13,16 +18,11 @@ export function AccountControl() {
 
   useEffect(() => {
     let cancelled = false;
-    void fetch("/api/session", { method: "GET", credentials: "same-origin" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: ApiResponse<SessionStatusData> | null) => {
-        if (!cancelled && json?.success) {
-          setSession(json.data);
-        }
-      })
-      .catch(() => {
-        // Non-blocking: guest access remains unaffected
-      });
+    void getClientSessionStatus().then((data) => {
+      if (!cancelled && data) {
+        setSession(data);
+      }
+    });
 
     return () => {
       cancelled = true;
@@ -41,6 +41,7 @@ export function AccountControl() {
       // Best effort
     } finally {
       resetSessionClientCache();
+      invalidateSessionStatusCache();
       try {
         sessionStorage.removeItem("speakwell-selected-category");
         sessionStorage.removeItem("speakwell-selected-difficulty");
@@ -61,7 +62,7 @@ export function AccountControl() {
     }
   };
 
-  if (session?.authenticated && !session.isGuest && session.user) {
+  if (isRegisteredAuthenticatedSession(session) && session?.user) {
     const label =
       session.user.displayName || session.user.email || "Account";
 
