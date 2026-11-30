@@ -13,17 +13,14 @@ import {
 } from "@/types/practice-ui";
 import { DifficultySelector } from "./DifficultySelector";
 import { PracticeCategoryCard } from "./PracticeCategoryCard";
+import { PracticeStudioHero } from "./PracticeStudioHero";
 import { RecentSessions } from "./RecentSessions";
+import { RecommendedQuestionCard } from "./RecommendedQuestionCard";
+import { SelectedPracticeBanner } from "./SelectedPracticeBanner";
 
 const CATEGORY_STORAGE_KEY = "speakwell-selected-category";
 const LANGUAGE_STORAGE_KEY = "speakwell-selected-language";
 const DIFFICULTY_STORAGE_KEY = "speakwell-selected-difficulty";
-
-const LANGUAGE_OPTIONS: { value: LanguageMode; label: string }[] = [
-  { value: "en-IN", label: "English (IN)" },
-  { value: "hinglish", label: "Hinglish" },
-  { value: "hi-IN", label: "Hindi" },
-];
 
 export function PracticeDashboard() {
   const router = useRouter();
@@ -152,7 +149,13 @@ export function PracticeDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [storageReady, selectedCategoryId, languageMode, difficulty, questionsReloadKey]);
+  }, [
+    storageReady,
+    selectedCategoryId,
+    languageMode,
+    difficulty,
+    questionsReloadKey,
+  ]);
 
   useEffect(() => {
     if (!storageReady) return;
@@ -250,12 +253,9 @@ export function PracticeDashboard() {
       });
 
       const chosenQuestion =
-        explicitQuestion ??
-        questions[0] ??
-        sessionRes.suggestedQuestion;
+        explicitQuestion ?? questions[0] ?? sessionRes.suggestedQuestion;
 
-      const resolvedDifficulty =
-        sessionRes.difficulty ?? difficulty;
+      const resolvedDifficulty = sessionRes.difficulty ?? difficulty;
 
       const params = new URLSearchParams({
         sessionId: sessionRes.sessionId,
@@ -286,78 +286,33 @@ export function PracticeDashboard() {
   const selectedCategory =
     categories.find((c) => c.id === selectedCategoryId) ?? categories[0];
   const leadQuestion = questions[0] ?? null;
+  const recommendedCategory =
+    categories.find((c) => c.id === fallbackRecommended.categoryId) ??
+    categories[0];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      {/* Studio Greeting */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-2.5">
-            <span className="h-px w-6 bg-terracotta" aria-hidden="true" />
-            <p className="font-mono text-xs font-medium tracking-[0.18em] text-olive uppercase">
-              PRIVATE SPEAKING STUDIO
-            </p>
-            {isMockMode && (
-              <span className="rounded-full border border-terracotta/40 bg-terracotta/12 px-2.5 py-0.5 font-mono text-[10px] font-medium text-terracotta uppercase">
-                DEMO MODE
-              </span>
-            )}
-          </div>
-
-          <h1 className="mt-4 font-display text-3xl leading-[1.1] font-semibold tracking-tight text-ink sm:text-4xl lg:text-[2.75rem]">
-            Let&apos;s find your voice.
-          </h1>
-
-          <p className="mt-3 text-base leading-relaxed text-ink-secondary sm:text-lg">
-            Choose a situation and start practising. There&apos;s no pressure to get everything
-            right.
-          </p>
-        </div>
-
-        {/* Language Mode Selector */}
-        <div className="shrink-0">
-          <p className="mb-1.5 font-mono text-[10px] tracking-wider text-ink-secondary uppercase">
-            SPEAKING LANGUAGE
-          </p>
-          <div
-            className="inline-flex rounded-full border border-border-paper bg-surface-elevated p-1"
-            role="group"
-            aria-label="Select speaking language"
-          >
-            {LANGUAGE_OPTIONS.map((opt) => {
-              const active = languageMode === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => handleSelectLanguage(opt.value)}
-                  aria-pressed={active}
-                  className={`rounded-full px-3 py-1.5 font-mono text-[11px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green ${
-                    active
-                      ? "bg-deep-green text-[#F3EBDD] dark:text-[#292720] font-medium"
-                      : "text-ink-secondary hover:text-ink"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+      {/* A. Studio Hero */}
+      <PracticeStudioHero
+        languageMode={languageMode}
+        onSelectLanguage={handleSelectLanguage}
+        isMockMode={isMockMode}
+      />
 
       {/* API Error Banner */}
       {(questionsError || startError) && (
         <div
-          className="mt-6 flex flex-col gap-3 rounded-2xl border border-terracotta/45 bg-terracotta/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-6 flex flex-col gap-3 rounded-2xl border border-[#A15C25]/35 bg-[#F7EDE2] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-terracotta/45 dark:bg-terracotta/10"
           role="alert"
         >
-          <p className="text-sm text-ink">{startError ?? questionsError}</p>
+          <p className="text-sm text-[#161917] dark:text-ink">
+            {startError ?? questionsError}
+          </p>
           {questionsError && (
             <button
               type="button"
               onClick={handleRetryQuestions}
-              className="shrink-0 rounded-full border border-border-paper bg-bg px-4 py-1.5 font-mono text-xs text-ink hover:border-olive cursor-pointer"
+              className="shrink-0 rounded-full border border-[#E8E1D5] bg-[#FCFAF6] px-4 py-1.5 font-mono text-xs text-[#161917] hover:border-[#134E43] cursor-pointer dark:border-border-paper dark:bg-bg dark:text-ink dark:hover:border-olive"
             >
               Retry
             </button>
@@ -365,105 +320,76 @@ export function PracticeDashboard() {
         </div>
       )}
 
-      {/* 6-Category Selection Grid */}
-      <section className="mt-10" aria-label="Practice situations">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((category) => (
-            <PracticeCategoryCard
-              key={category.id}
-              category={category}
-              selected={category.id === selectedCategoryId}
-              onSelect={handleSelectCategory}
-            />
-          ))}
+      {/* B. Recommended Practice Question */}
+      <RecommendedQuestionCard
+        question={fallbackRecommended}
+        categoryTitle={recommendedCategory.title}
+        starting={startingSession}
+        onStart={() =>
+          void handleStartPractice(
+            fallbackRecommended.categoryId,
+            fallbackRecommended,
+          )
+        }
+      />
+
+      {/* C. Main Content Grid: Situations (8 cols) + Difficulty (4 cols) + Banner (8 cols below situations) */}
+      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+        {/* Left Column — Practice Situations */}
+        <section
+          className="lg:col-span-8 lg:row-start-1"
+          aria-label="Practice situations"
+        >
+          <h2 className="mb-4 font-display text-xl font-semibold tracking-tight text-[#161917] dark:text-ink">
+            Practice situations
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {categories.map((category) => (
+              <PracticeCategoryCard
+                key={category.id}
+                category={category}
+                selected={category.id === selectedCategoryId}
+                onSelect={handleSelectCategory}
+              />
+            ))}
+          </div>
+        </section>
+
+        {/* Right Column — Difficulty Selector */}
+        <div className="lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1">
+          <DifficultySelector
+            value={difficulty}
+            onChange={handleSelectDifficulty}
+          />
         </div>
 
-        <DifficultySelector value={difficulty} onChange={handleSelectDifficulty} />
-
-        {/* Selected Situation Quick-Launch Bar */}
-        <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-dashed border-olive/55 bg-olive/10 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-2xl">
-            <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-deep-green uppercase">
-              SELECTED SITUATION · {selectedCategory.title} · {difficulty}
-            </span>
-            {loadingQuestions ? (
-              <p className="mt-1.5 font-mono text-xs text-ink-secondary">
-                Loading prompts...
-              </p>
-            ) : leadQuestion ? (
-              <p className="mt-1.5 text-sm leading-relaxed text-ink">
-                First prompt: &ldquo;{leadQuestion.prompt}&rdquo;
-              </p>
-            ) : (
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
-                {questionsError
-                  ? "Prompts unavailable right now."
-                  : "No pre-seeded prompts found for this filter—you can still start a session."}
-              </p>
-            )}
-          </div>
-
-          <button
-            type="button"
-            disabled={startingSession}
-            onClick={() => void handleStartPractice(selectedCategoryId, leadQuestion)}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-deep-green px-6 py-3 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
-          >
-            <span>{startingSession ? "Starting..." : "Start Practising"}</span>
-            <span aria-hidden="true">→</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Recommended Practice Question */}
-      <section
-        className="mt-8 rounded-2xl border border-border-paper bg-surface-elevated p-6 shadow-[0_16px_36px_-20px_var(--paper-shadow)] sm:p-8"
-        aria-label="Recommended practice question"
-      >
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="rounded-full border border-terracotta/35 bg-terracotta/12 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-terracotta uppercase">
-                RECOMMENDED QUESTION
-              </span>
-              <span className="font-mono text-[11px] text-ink-secondary">
-                HR INTERVIEW · ~1 MIN
-              </span>
-            </div>
-
-            <h2 className="mt-3 font-display text-xl leading-snug font-semibold text-ink sm:text-2xl">
-              &ldquo;{fallbackRecommended.prompt}&rdquo;
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-              Answer in English, Hindi or Hinglish. Your voice and accent belong here—focus on
-              expressing your thought clearly, not sounding like someone else.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            disabled={startingSession}
-            onClick={() =>
-              void handleStartPractice(
-                fallbackRecommended.categoryId,
-                fallbackRecommended,
-              )
+        {/* Selected Situation Banner (flows after Difficulty on mobile, sits under Situations on desktop) */}
+        <div className="lg:col-span-8 lg:col-start-1 lg:row-start-2">
+          <SelectedPracticeBanner
+            categoryTitle={selectedCategory.title}
+            difficulty={difficulty}
+            leadQuestion={leadQuestion}
+            loadingQuestions={loadingQuestions}
+            questionsError={questionsError}
+            starting={startingSession}
+            onStart={() =>
+              void handleStartPractice(selectedCategoryId, leadQuestion)
             }
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-deep-green bg-bg px-6 py-3 text-sm font-medium text-deep-green transition-colors hover:bg-deep-green hover:text-[#F3EBDD] dark:hover:text-[#292720] disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
-          >
-            <span>{startingSession ? "Starting..." : "Start Practising"}</span>
-            <span aria-hidden="true">→</span>
-          </button>
+          />
         </div>
-      </section>
+      </div>
 
-      {/* Recent Sessions Journal */}
+      {/* D. Speaking Journal */}
       <RecentSessions
         sessions={sessions}
         loading={loadingSessions}
         error={sessionsError}
         isMockMode={isMockMode}
         onRetry={handleRetrySessions}
+        onStartPractice={() =>
+          void handleStartPractice(selectedCategoryId, leadQuestion)
+        }
+        startingSession={startingSession}
       />
     </div>
   );

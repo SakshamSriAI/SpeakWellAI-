@@ -119,45 +119,51 @@ export function PracticeCategoryCard({
       type="button"
       onClick={() => onSelect(category.id)}
       aria-pressed={selected}
-      className={`group flex h-full w-full flex-col justify-between rounded-2xl border p-5 text-left transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green ${
+      className={`group flex h-full w-full flex-col justify-between rounded-2xl border p-5 text-left transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#134E43] dark:focus-visible:outline-deep-green ${
         selected
-          ? "border-deep-green bg-surface-elevated shadow-[0_14px_30px_-16px_var(--paper-shadow)] ring-1 ring-deep-green/35"
-          : "border-border-paper bg-surface-elevated/60 hover:border-olive hover:bg-surface-elevated"
+          ? "border-[#134E43] bg-[#FCFAF6] ring-1 ring-[#134E43]/25 dark:border-deep-green dark:bg-surface-elevated dark:ring-deep-green/35"
+          : "border-[#E8E1D5] bg-[#FAF8F5] hover:border-[#134E43]/45 hover:bg-[#FCFAF6] dark:border-border-paper dark:bg-surface-elevated/60 dark:hover:border-olive dark:hover:bg-surface-elevated"
       }`}
     >
       <div>
         <div className="flex items-center justify-between gap-3">
           <span
-            className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
+            className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
               selected
-                ? "border-deep-green/30 bg-deep-green text-[#F3EBDD] dark:text-[#292720]"
-                : "border-border-paper bg-bg text-olive group-hover:text-ink"
+                ? "border-[#134E43]/25 bg-[#134E43] text-[#F3EBDD] dark:border-deep-green/30 dark:bg-deep-green dark:text-[#292720]"
+                : "border-[#E8E1D5] bg-[#FCFAF6] text-[#134E43] group-hover:border-[#134E43]/30 dark:border-border-paper dark:bg-bg dark:text-olive dark:group-hover:text-ink"
             }`}
           >
             <CategoryIcon id={category.id} />
           </span>
 
-          <span
-            className={`font-mono text-[10px] tracking-wider uppercase ${
-              selected ? "text-deep-green font-medium" : "text-ink-secondary"
-            }`}
-          >
-            {selected ? "SELECTED" : `${category.questionCount} PROMPTS`}
-          </span>
+          {selected && (
+            <span className="rounded-full bg-[#EBF4F1] px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-[#134E43] uppercase dark:bg-deep-green/15 dark:text-deep-green">
+              Selected
+            </span>
+          )}
         </div>
 
-        <h2 className="mt-4 font-display text-xl font-semibold tracking-tight text-ink">
+        <h3 className="mt-4 font-display text-lg font-semibold tracking-tight text-[#161917] dark:text-ink">
           {category.title}
-        </h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+        </h3>
+        <p className="mt-1.5 text-sm leading-relaxed text-[#737772] dark:text-ink-secondary">
           {category.description}
         </p>
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-border-paper/70 pt-3 font-mono text-[11px]">
-        <span className="text-ink-secondary">{category.shortLabel}</span>
-        <span className={selected ? "text-deep-green font-medium" : "text-terracotta"}>
-          {selected ? "Ready →" : "Select"}
+      <div className="mt-4 flex items-center justify-between border-t border-[#E8E1D5]/80 pt-3 font-mono text-[11px] dark:border-border-paper/70">
+        <span className="text-[#737772] dark:text-ink-secondary">
+          {category.shortLabel}
+        </span>
+        <span
+          className={
+            selected
+              ? "font-medium text-[#134E43] dark:text-deep-green"
+              : "text-[#A15C25] dark:text-terracotta"
+          }
+        >
+          {selected ? "Active →" : "Choose"}
         </span>
       </div>
     </button>
