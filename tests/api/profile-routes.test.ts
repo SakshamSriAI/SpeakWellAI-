@@ -97,7 +97,9 @@ describe("/api/profile", () => {
       preferred_language: "hinglish",
       preferred_difficulty: "intermediate",
       preferred_category: "workplace_communication",
-      english_proficiency_level: null,
+      english_proficiency_level: "upper_intermediate",
+      speaking_goals: ["HR Interviews", "Clear explanations"],
+      onboarding_completed: true,
       created_at: "2026-11-29T00:00:00Z",
       updated_at: "2026-11-29T01:00:00Z",
     });
@@ -116,6 +118,9 @@ describe("/api/profile", () => {
       preferredLanguage: "hinglish",
       preferredDifficulty: "intermediate",
       preferredCategory: "workplace_communication",
+      englishProficiencyLevel: "upper_intermediate",
+      speakingGoals: ["HR Interviews", "Clear explanations"],
+      onboardingCompleted: true,
     });
   });
 
@@ -182,5 +187,116 @@ describe("/api/profile", () => {
     expect((await badOwnership.json()).error.code).toBe(
       ERROR_CODES.VALIDATION_ERROR,
     );
+  });
+
+  it("updates speaking_goals (empty, valid, and exactly 10), onboarding_completed, and english_proficiency_level via PATCH", async () => {
+    const tenGoals = Array.from({ length: 10 }, (_, i) => `Goal ${i + 1}`);
+    mockGetOrCreateProfile.mockResolvedValue({ id: USER_ID });
+    mockUpdateOwnProfile
+      .mockResolvedValueOnce({
+        id: USER_ID,
+        display_name: "Aarav",
+        preferred_language: "en-IN",
+        preferred_difficulty: "beginner",
+        preferred_category: null,
+        english_proficiency_level: "intermediate",
+        speaking_goals: tenGoals,
+        onboarding_completed: true,
+        created_at: "2026-11-29T00:00:00Z",
+        updated_at: "2026-12-05T00:00:00Z",
+      })
+      .mockResolvedValueOnce({
+        id: USER_ID,
+        display_name: "Aarav",
+        preferred_language: "en-IN",
+        preferred_difficulty: "beginner",
+        preferred_category: null,
+        english_proficiency_level: "intermediate",
+        speaking_goals: [],
+        onboarding_completed: false,
+        created_at: "2026-11-29T00:00:00Z",
+        updated_at: "2026-12-05T00:01:00Z",
+      });
+
+    const { PATCH } = await import("@/app/api/profile/route");
+
+    const resTen = await PATCH(
+      new NextRequest("http://localhost:3000/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          speaking_goals: tenGoals,
+          onboarding_completed: true,
+          english_proficiency_level: "intermediate",
+        }),
+      }),
+    );
+    const bodyTen = await resTen.json();
+
+    expect(resTen.status).toBe(200);
+    expect(bodyTen.data.speakingGoals).toEqual(tenGoals);
+    expect(bodyTen.data.onboardingCompleted).toBe(true);
+    expect(bodyTen.data.englishProficiencyLevel).toBe("intermediate");
+
+    const resEmpty = await PATCH(
+      new NextRequest("http://localhost:3000/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          speaking_goals: [],
+          onboarding_completed: false,
+        }),
+      }),
+    );
+    const bodyEmpty = await resEmpty.json();
+
+    expect(resEmpty.status).toBe(200);
+    expect(bodyEmpty.data.speakingGoals).toEqual([]);
+    expect(bodyEmpty.data.onboardingCompleted).toBe(false);
+  });
+
+  it("rejects more than 10 speaking_goals, duplicate goals, blank goals, and invalid onboarding_completed with 400", async () => {
+    const { PATCH } = await import("@/app/api/profile/route");
+
+    const elevenGoals = Array.from({ length: 11 }, (_, i) => `Goal ${i + 1}`);
+    const tooManyRes = await PATCH(
+      new NextRequest("http://localhost:3000/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ speaking_goals: elevenGoals }),
+      }),
+    );
+    expect(tooManyRes.status).toBe(400);
+    expect((await tooManyRes.json()).error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
+
+    const duplicateRes = await PATCH(
+      new NextRequest("http://localhost:3000/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ speaking_goals: ["Clarity", "clarity"] }),
+      }),
+    );
+    expect(duplicateRes.status).toBe(400);
+    expect((await duplicateRes.json()).error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
+
+    const blankRes = await PATCH(
+      new NextRequest("http://localhost:3000/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ speaking_goals: ["   "] }),
+      }),
+    );
+    expect(blankRes.status).toBe(400);
+    expect((await blankRes.json()).error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
+
+    const badBoolRes = await PATCH(
+      new NextRequest("http://localhost:3000/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ onboarding_completed: "yes" }),
+      }),
+    );
+    expect(badBoolRes.status).toBe(400);
+    expect((await badBoolRes.json()).error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
   });
 });

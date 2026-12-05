@@ -3,7 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { invalidateSessionStatusCache } from "@/components/auth/session-status-cache";
+import {
+  DIFFICULTY_OPTIONS,
+  LANGUAGE_OPTIONS,
+  MAX_SPEAKING_GOALS,
+  PROFICIENCY_OPTIONS,
+  SPEAKING_GOAL_OPTIONS,
+  toggleSpeakingGoal,
+} from "@/components/onboarding/onboarding-config";
 import { practiceService } from "@/lib/practice/practice-service";
+import type { EnglishProficiencyLevel } from "@/types/database";
 import {
   PracticeApiError,
   type DifficultyLevel,
@@ -11,6 +21,13 @@ import {
   type PracticeCategoryId,
   type UserProfile,
 } from "@/types/practice-ui";
+import {
+  buildProfileEditDraft,
+  buildProfileUpdatePayload,
+  hasProfileDraftChanges,
+  validateProfileEditDraft,
+  type ProfileEditDraft,
+} from "./profile-helpers";
 
 const CATEGORY_STORAGE_KEY = "speakwell-selected-category";
 const LANGUAGE_STORAGE_KEY = "speakwell-selected-language";
@@ -26,6 +43,22 @@ const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
   beginner: "Beginner",
   intermediate: "Intermediate",
   advanced: "Advanced",
+};
+
+const PROFICIENCY_LABELS: Record<EnglishProficiencyLevel, string> = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  upper_intermediate: "Upper Intermediate",
+  advanced: "Advanced",
+};
+
+const EMPTY_DRAFT: ProfileEditDraft = {
+  displayName: "",
+  speakingGoals: [],
+  preferredLanguage: "en-IN",
+  englishProficiencyLevel: "",
+  preferredDifficulty: "beginner",
+  preferredCategory: "",
 };
 
 function formatDate(iso: string): string {
@@ -52,13 +85,8 @@ export function ProfileView() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const [editing, setEditing] = useState(false);
-  const [draftName, setDraftName] = useState("");
-  const [draftLanguage, setDraftLanguage] = useState<LanguageMode>("en-IN");
-  const [draftDifficulty, setDraftDifficulty] =
-    useState<DifficultyLevel>("beginner");
-  const [draftCategory, setDraftCategory] = useState<PracticeCategoryId | "">(
-    "",
-  );
+  const [draft, setDraft] = useState<ProfileEditDraft>(EMPTY_DRAFT);
+  const [goalNotice, setGoalNotice] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -113,10 +141,7 @@ export function ProfileView() {
       const loaded = await practiceService.getProfile();
       if (!cancelled) {
         setProfile(loaded);
-        setDraftName(loaded.displayName ?? "");
-        setDraftLanguage(loaded.preferredLanguage);
-        setDraftDifficulty(loaded.preferredDifficulty);
-        setDraftCategory(loaded.preferredCategory ?? "");
+        setDraft(buildProfileEditDraft(loaded));
         setLoadError(null);
         setLoading(false);
       }
@@ -137,12 +162,7 @@ export function ProfileView() {
     };
   }, [reloadKey]);
 
-  const hasUnsavedChanges =
-    profile !== null &&
-    (draftName.trim() !== (profile.displayName ?? "") ||
-      draftLanguage !== profile.preferredLanguage ||
-      draftDifficulty !== profile.preferredDifficulty ||
-      (draftCategory || null) !== profile.preferredCategory);
+  const hasUnsavedChanges = hasProfileDraftChanges(profile, draft);
 
   const handleCancelEdit = () => {
     if (
@@ -153,22 +173,36 @@ export function ProfileView() {
       return;
     }
     if (profile) {
-      setDraftName(profile.displayName ?? "");
-      setDraftLanguage(profile.preferredLanguage);
-      setDraftDifficulty(profile.preferredDifficulty);
-      setDraftCategory(profile.preferredCategory ?? "");
+      setDraft(buildProfileEditDraft(profile));
     }
+    setGoalNotice(null);
     setSaveError(null);
     setEditing(false);
   };
 
+  const handleToggleGoal = (goal: string) => {
+    setSaveError(null);
+    const exists = draft.speakingGoals.some(
+      (item) => item.toLowerCase() === goal.toLowerCase(),
+    );
+    if (!exists && draft.speakingGoals.length >= MAX_SPEAKING_GOALS) {
+      setGoalNotice(`You can select at most ${MAX_SPEAKING_GOALS} speaking goals.`);
+      return;
+    }
+    setGoalNotice(null);
+    setDraft((prev) => ({
+      ...prev,
+      speakingGoals: toggleSpeakingGoal(prev.speakingGoals, goal),
+    }));
+  };
+
   const handleSaveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (saving || !profile) return;
+    if (saving || !profile || profile.isAnonymous) return;
 
-    const trimmedName = draftName.trim();
-    if (trimmedName.length > 80) {
-      setSaveError("Display name cannot exceed 80 characters.");
+    const validationError = validateProfileEditDraft(draft);
+    if (validationError) {
+      setSaveError(validationError);
       return;
     }
 
@@ -177,18 +211,14 @@ export function ProfileView() {
     setSaveSuccess(null);
 
     try {
-      const updated = await practiceService.updateProfile({
-        displayName: trimmedName.length > 0 ? trimmedName : null,
-        preferredLanguage: draftLanguage,
-        preferredDifficulty: draftDifficulty,
-        preferredCategory: draftCategory || null,
-      });
+      const updated = await practiceService.updateProfile(
+        buildProfileUpdatePayload(draft),
+      );
 
       setProfile(updated);
-      setDraftName(updated.displayName ?? "");
-      setDraftLanguage(updated.preferredLanguage);
-      setDraftDifficulty(updated.preferredDifficulty);
-      setDraftCategory(updated.preferredCategory ?? "");
+      setDraft(buildProfileEditDraft(updated));
+      setGoalNotice(null);
+      invalidateSessionStatusCache();
 
       try {
         sessionStorage.setItem(LANGUAGE_STORAGE_KEY, updated.preferredLanguage);
@@ -201,13 +231,15 @@ export function ProfileView() {
             CATEGORY_STORAGE_KEY,
             updated.preferredCategory,
           );
+        } else {
+          sessionStorage.removeItem(CATEGORY_STORAGE_KEY);
         }
       } catch {
         // Ignore storage errors
       }
 
       setEditing(false);
-      setSaveSuccess("Profile and practice preferences saved.");
+      setSaveSuccess("Profile, speaking goals, and practice preferences saved.");
       router.refresh();
     } catch (err) {
       setSaveError(
@@ -240,7 +272,7 @@ export function ProfileView() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14 font-mono text-xs text-ink-secondary sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-4xl px-4 py-14 font-mono text-xs text-ink-secondary sm:px-6 lg:px-8">
         Loading your profile...
       </div>
     );
@@ -248,7 +280,7 @@ export function ProfileView() {
 
   if (loadError || !profile) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
         <div
           className="rounded-2xl border border-terracotta/45 bg-terracotta/10 p-6"
           role="alert"
@@ -283,7 +315,7 @@ export function ProfileView() {
     );
   }
 
-  // Guest Experience
+  // Guest Experience — restricted from registered-account editing
   if (profile.isAnonymous) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
@@ -309,7 +341,7 @@ export function ProfileView() {
               ACCOUNT TYPE · GUEST SESSION
             </p>
             <p className="mt-1 text-sm text-ink">
-              Create a free account to save your name, preferences, and speaking
+              Create a free account to save your name, speaking goals, and
               history permanently.
             </p>
           </div>
@@ -430,9 +462,10 @@ export function ProfileView() {
   const preferredCatObj = profile.preferredCategory
     ? categories.find((c) => c.id === profile.preferredCategory)
     : null;
+  const savedGoals = profile.speakingGoals ?? [];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2.5">
@@ -444,6 +477,9 @@ export function ProfileView() {
           <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             Your Profile
           </h1>
+          <p className="mt-2 text-sm text-ink-secondary">
+            Manage your account details, speaking goals, and practice defaults.
+          </p>
         </div>
 
         {!editing && (
@@ -452,9 +488,11 @@ export function ProfileView() {
             onClick={() => {
               setSaveSuccess(null);
               setSaveError(null);
+              setGoalNotice(null);
+              setDraft(buildProfileEditDraft(profile));
               setEditing(true);
             }}
-            className="rounded-full border border-border-paper bg-surface-elevated px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-olive hover:bg-surface cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
+            className="min-h-[42px] rounded-full border border-border-paper bg-surface-elevated px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-olive hover:bg-surface cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green"
           >
             Edit Profile
           </button>
@@ -480,14 +518,20 @@ export function ProfileView() {
       )}
 
       {!editing ? (
-        <div className="mt-8 space-y-6">
-          {/* Account Details */}
-          <section className="rounded-2xl border border-border-paper bg-surface-elevated p-6 sm:p-8">
-            <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-terracotta uppercase">
-              ACCOUNT DETAILS
-            </span>
+        <div className="animate-enter mt-8 space-y-6">
+          {/* Account Overview */}
+          <section className="rounded-2xl border border-border-paper bg-surface-elevated p-6 shadow-[0_14px_32px_-24px_var(--paper-shadow)] sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-terracotta uppercase">
+                ACCOUNT OVERVIEW
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-deep-green/35 bg-deep-green/10 px-3 py-1 font-mono text-[11px] font-medium text-deep-green">
+                <span className="h-1.5 w-1.5 rounded-full bg-deep-green" />
+                Registered Account
+              </span>
+            </div>
 
-            <dl className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <dl className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt className="font-mono text-[11px] text-ink-secondary uppercase">
                   Display Name
@@ -500,16 +544,16 @@ export function ProfileView() {
                 <dt className="font-mono text-[11px] text-ink-secondary uppercase">
                   Email Address
                 </dt>
-                <dd className="mt-1 text-sm text-ink">
+                <dd className="mt-1 truncate text-sm text-ink">
                   {profile.email || "Unavailable"}
                 </dd>
               </div>
               <div>
                 <dt className="font-mono text-[11px] text-ink-secondary uppercase">
-                  Account Type
+                  Profile Status
                 </dt>
-                <dd className="mt-1 inline-flex items-center rounded-full border border-deep-green/35 bg-deep-green/10 px-2.5 py-0.5 font-mono text-xs font-medium text-deep-green">
-                  Registered
+                <dd className="mt-1 text-sm font-medium text-ink">
+                  {profile.onboardingCompleted ? "Active · Onboarded" : "Registered"}
                 </dd>
               </div>
               <div>
@@ -523,13 +567,13 @@ export function ProfileView() {
             </dl>
           </section>
 
-          {/* Saved Practice Preferences */}
-          <section className="rounded-2xl border border-border-paper bg-bg-secondary/65 p-6 sm:p-8">
+          {/* Speaking Profile */}
+          <section className="rounded-2xl border border-border-paper bg-surface-elevated p-6 shadow-[0_14px_32px_-24px_var(--paper-shadow)] sm:p-8">
             <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-olive uppercase">
-              PRACTICE PREFERENCES
+              SPEAKING PROFILE
             </span>
 
-            <dl className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <dl className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
                 <dt className="font-mono text-[11px] text-ink-secondary uppercase">
                   Preferred Language
@@ -538,6 +582,55 @@ export function ProfileView() {
                   {LANGUAGE_LABELS[profile.preferredLanguage]}
                 </dd>
               </div>
+              <div>
+                <dt className="font-mono text-[11px] text-ink-secondary uppercase">
+                  English Proficiency
+                </dt>
+                <dd className="mt-1 text-sm font-medium text-ink">
+                  {profile.englishProficiencyLevel
+                    ? PROFICIENCY_LABELS[profile.englishProficiencyLevel]
+                    : "Not specified"}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-6 border-t border-border-paper/70 pt-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] text-ink-secondary uppercase">
+                  Speaking Goals
+                </span>
+                <span className="font-mono text-[11px] text-ink-secondary">
+                  {savedGoals.length} / {MAX_SPEAKING_GOALS}
+                </span>
+              </div>
+
+              {savedGoals.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {savedGoals.map((goal) => (
+                    <span
+                      key={goal}
+                      className="rounded-full border border-border-paper bg-bg px-3.5 py-1.5 text-xs font-medium text-ink"
+                    >
+                      {goal}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-ink-secondary">
+                  No speaking goals selected yet. Click Edit Profile to choose up
+                  to {MAX_SPEAKING_GOALS} focus areas.
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* Practice Preferences */}
+          <section className="rounded-2xl border border-border-paper bg-bg-secondary/65 p-6 sm:p-8">
+            <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-olive uppercase">
+              PRACTICE PREFERENCES
+            </span>
+
+            <dl className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
                 <dt className="font-mono text-[11px] text-ink-secondary uppercase">
                   Default Difficulty
@@ -560,110 +653,245 @@ export function ProfileView() {
       ) : (
         <form
           onSubmit={(e) => void handleSaveProfile(e)}
-          className="mt-8 space-y-5 rounded-2xl border border-border-paper bg-surface-elevated p-6 sm:p-8"
+          className="animate-enter mt-8 space-y-8 rounded-2xl border border-border-paper bg-surface-elevated p-6 shadow-[0_18px_40px_-24px_var(--paper-shadow)] sm:p-8"
         >
-          <div>
-            <label
-              htmlFor="profile-name"
-              className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
-            >
-              Display Name
-            </label>
-            <input
-              id="profile-name"
-              type="text"
-              maxLength={80}
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
-              placeholder="Your name"
-              className="mt-1.5 w-full rounded-xl border border-border-paper bg-bg px-3.5 py-2.5 text-sm text-ink focus:border-deep-green focus:outline-none"
-            />
+          {/* Personal Information */}
+          <div className="space-y-4">
+            <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-terracotta uppercase">
+              PERSONAL INFORMATION
+            </span>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="profile-name"
+                  className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
+                >
+                  Display Name
+                </label>
+                <input
+                  id="profile-name"
+                  type="text"
+                  maxLength={80}
+                  value={draft.displayName}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, displayName: e.target.value }))
+                  }
+                  placeholder="Your name"
+                  className="mt-1.5 w-full rounded-xl border border-border-paper bg-bg px-3.5 py-2.5 text-sm text-ink focus:border-deep-green focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-email"
+                  className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
+                >
+                  Email Address (read-only)
+                </label>
+                <input
+                  id="profile-email"
+                  type="email"
+                  readOnly
+                  disabled
+                  value={profile.email ?? ""}
+                  className="mt-1.5 w-full rounded-xl border border-border-paper bg-surface/60 px-3.5 py-2.5 text-sm text-ink-secondary opacity-85"
+                />
+              </div>
+            </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="profile-email"
-              className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
-            >
-              Email Address (read-only)
-            </label>
-            <input
-              id="profile-email"
-              type="email"
-              readOnly
-              disabled
-              value={profile.email ?? ""}
-              className="mt-1.5 w-full rounded-xl border border-border-paper bg-surface/60 px-3.5 py-2.5 text-sm text-ink-secondary opacity-85"
-            />
+          {/* Speaking Profile */}
+          <div className="space-y-5 border-t border-border-paper/70 pt-6">
+            <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-olive uppercase">
+              SPEAKING PROFILE
+            </span>
+
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase">
+                  Speaking Goals
+                </span>
+                <span className="rounded-full border border-border-paper bg-bg px-3 py-0.5 font-mono text-[11px] text-ink-secondary">
+                  {draft.speakingGoals.length} / {MAX_SPEAKING_GOALS} selected
+                </span>
+              </div>
+
+              {goalNotice && (
+                <p
+                  className="mt-2 font-mono text-xs text-terracotta"
+                  role="status"
+                >
+                  {goalNotice}
+                </p>
+              )}
+
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {SPEAKING_GOAL_OPTIONS.map((goal) => {
+                  const selected = draft.speakingGoals.some(
+                    (item) => item.toLowerCase() === goal.toLowerCase(),
+                  );
+                  return (
+                    <button
+                      key={goal}
+                      type="button"
+                      onClick={() => handleToggleGoal(goal)}
+                      aria-pressed={selected}
+                      className={`flex min-h-[44px] items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-green cursor-pointer sm:text-sm ${
+                        selected
+                          ? "border-deep-green bg-deep-green/10 text-ink shadow-xs"
+                          : "border-border-paper bg-bg text-ink-secondary hover:border-olive hover:text-ink"
+                      }`}
+                    >
+                      <span>{goal}</span>
+                      <span
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                          selected
+                            ? "border-deep-green bg-deep-green text-[#F3EBDD] dark:text-[#292720]"
+                            : "border-border-paper bg-surface-elevated"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {selected && (
+                          <svg
+                            className="h-2.5 w-2.5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="m5 12 5 5L20 7" />
+                          </svg>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="profile-language"
+                  className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
+                >
+                  Preferred Language
+                </label>
+                <select
+                  id="profile-language"
+                  value={draft.preferredLanguage}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      preferredLanguage: e.target.value as LanguageMode,
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-xl border border-border-paper bg-bg px-3.5 py-2.5 text-sm text-ink focus:border-deep-green focus:outline-none"
+                >
+                  {LANGUAGE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-proficiency"
+                  className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
+                >
+                  English Proficiency
+                </label>
+                <select
+                  id="profile-proficiency"
+                  value={draft.englishProficiencyLevel}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      englishProficiencyLevel: e.target.value as
+                        | EnglishProficiencyLevel
+                        | "",
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-xl border border-border-paper bg-bg px-3.5 py-2.5 text-sm text-ink focus:border-deep-green focus:outline-none"
+                >
+                  <option value="">Not specified</option>
+                  {PROFICIENCY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="profile-language"
-              className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
-            >
-              Preferred Language
-            </label>
-            <select
-              id="profile-language"
-              value={draftLanguage}
-              onChange={(e) => setDraftLanguage(e.target.value as LanguageMode)}
-              className="mt-1.5 w-full rounded-xl border border-border-paper bg-bg px-3.5 py-2.5 text-sm text-ink focus:border-deep-green focus:outline-none"
-            >
-              <option value="en-IN">English (India)</option>
-              <option value="hinglish">Hinglish (English + Hindi)</option>
-              <option value="hi-IN">Hindi</option>
-            </select>
-            <p className="mt-1.5 text-xs text-ink-secondary">
-              Sets your default transcription mode in Deepgram Nova-3 (`en-IN`
-              for Indian English, `hi` for Hindi, or multilingual `en`/`hi`
-              code-switching for Hinglish).
-            </p>
-          </div>
+          {/* Practice Preferences */}
+          <div className="space-y-4 border-t border-border-paper/70 pt-6">
+            <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-olive uppercase">
+              PRACTICE PREFERENCES
+            </span>
 
-          <div>
-            <label
-              htmlFor="profile-difficulty"
-              className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
-            >
-              Default Difficulty
-            </label>
-            <select
-              id="profile-difficulty"
-              value={draftDifficulty}
-              onChange={(e) =>
-                setDraftDifficulty(e.target.value as DifficultyLevel)
-              }
-              className="mt-1.5 w-full rounded-xl border border-border-paper bg-bg px-3.5 py-2.5 text-sm text-ink focus:border-deep-green focus:outline-none"
-            >
-              <option value="beginner">Beginner</option>
-              <option value="intermediate">Intermediate</option>
-              <option value="advanced">Advanced</option>
-            </select>
-          </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="profile-difficulty"
+                  className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
+                >
+                  Default Difficulty
+                </label>
+                <select
+                  id="profile-difficulty"
+                  value={draft.preferredDifficulty}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      preferredDifficulty: e.target.value as DifficultyLevel,
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-xl border border-border-paper bg-bg px-3.5 py-2.5 text-sm text-ink focus:border-deep-green focus:outline-none"
+                >
+                  {DIFFICULTY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div>
-            <label
-              htmlFor="profile-category"
-              className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
-            >
-              Preferred Practice Category
-            </label>
-            <select
-              id="profile-category"
-              value={draftCategory}
-              onChange={(e) =>
-                setDraftCategory(e.target.value as PracticeCategoryId | "")
-              }
-              className="mt-1.5 w-full rounded-xl border border-border-paper bg-bg px-3.5 py-2.5 text-sm text-ink focus:border-deep-green focus:outline-none"
-            >
-              <option value="">No default category</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.title}
-                </option>
-              ))}
-            </select>
+              <div>
+                <label
+                  htmlFor="profile-category"
+                  className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
+                >
+                  Preferred Practice Category
+                </label>
+                <select
+                  id="profile-category"
+                  value={draft.preferredCategory}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      preferredCategory: e.target.value as
+                        | PracticeCategoryId
+                        | "",
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-xl border border-border-paper bg-bg px-3.5 py-2.5 text-sm text-ink focus:border-deep-green focus:outline-none"
+                >
+                  <option value="">No default category</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-paper/80 pt-5">
@@ -671,14 +899,14 @@ export function ProfileView() {
               type="button"
               disabled={saving}
               onClick={handleCancelEdit}
-              className="rounded-full border border-border-paper bg-bg px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-olive cursor-pointer"
+              className="min-h-[42px] rounded-full border border-border-paper bg-bg px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-olive disabled:opacity-50 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-deep-green px-6 py-2.5 text-sm font-medium text-[#F3EBDD] dark:text-[#292720] shadow-xs transition-opacity hover:opacity-95 disabled:opacity-60 cursor-pointer"
+              className="min-h-[42px] rounded-full bg-deep-green px-6 py-2.5 text-sm font-medium text-[#F3EBDD] shadow-xs transition-opacity hover:opacity-95 disabled:opacity-60 dark:text-[#292720] cursor-pointer"
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>

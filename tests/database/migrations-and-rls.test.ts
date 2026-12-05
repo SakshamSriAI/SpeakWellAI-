@@ -22,7 +22,16 @@ describe("Phase 2 SQL migrations consistency and security", () => {
       "20261129000700_phase8_profile_preferences.sql",
       "20261129000800_phase9_attempt_live_insights.sql",
       "20261129000900_phase10_revoke_client_live_insights_update.sql",
+      "20261205000100_phase11_profile_onboarding_fields.sql",
     ]);
+  });
+
+  it("defines speaking_goals and onboarding_completed with max-10 check and column-level update grants", () => {
+    const onboardingSql = readMigration("20261205000100_phase11_profile_onboarding_fields.sql");
+    expect(onboardingSql).toContain("speaking_goals text[] not null default '{}'");
+    expect(onboardingSql).toContain("onboarding_completed boolean not null default false");
+    expect(onboardingSql).toContain("cardinality(speaking_goals) <= 10");
+    expect(onboardingSql).toContain("grant update (speaking_goals, onboarding_completed)");
   });
 
   it("defines all 5 core tables, composite ownership FKs, score checks, and updated_at triggers", () => {

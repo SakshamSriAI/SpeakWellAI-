@@ -33,6 +33,20 @@ export const attemptNumberSchema = z
   .min(1, "Attempt number must be at least 1.")
   .max(100, "Attempt number cannot exceed 100.");
 
+export const speakingGoalItemSchema = z
+  .string()
+  .trim()
+  .min(1, "Speaking goal cannot be blank.")
+  .max(80, "Speaking goal cannot exceed 80 characters.");
+
+export const speakingGoalsSchema = z
+  .array(speakingGoalItemSchema)
+  .max(10, "You can select at most 10 speaking goals.")
+  .refine(
+    (items) => new Set(items.map((item) => item.toLowerCase())).size === items.length,
+    "Duplicate speaking goals are not allowed.",
+  );
+
 export const profileUpdateSchema = z
   .object({
     display_name: z
@@ -46,6 +60,8 @@ export const profileUpdateSchema = z
     preferred_difficulty: questionDifficultySchema.optional(),
     preferred_category: practiceCategorySchema.nullable().optional(),
     english_proficiency_level: englishProficiencyLevelSchema.nullable().optional(),
+    speaking_goals: speakingGoalsSchema.optional(),
+    onboarding_completed: z.boolean().optional(),
   })
   .strict();
 

@@ -137,7 +137,7 @@ export function AuthForm({ mode, redirectTo, oauthError }: AuthFormProps) {
         return;
       }
 
-      router.push(safeNext);
+      router.push(isSignup ? "/onboarding" : safeNext);
       router.refresh();
     } catch {
       setErrorMessage(

@@ -1,4 +1,7 @@
-import type { PracticeCategory as BackendPracticeCategory } from "./database";
+import type {
+  EnglishProficiencyLevel,
+  PracticeCategory as BackendPracticeCategory,
+} from "./database";
 
 export type PracticeCategoryId =
   | "technical-interview"
@@ -178,6 +181,9 @@ export interface UserProfile {
   preferredLanguage: LanguageMode;
   preferredDifficulty: DifficultyLevel;
   preferredCategory: PracticeCategoryId | null;
+  englishProficiencyLevel?: EnglishProficiencyLevel | null;
+  speakingGoals?: string[];
+  onboardingCompleted?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -187,6 +193,9 @@ export interface UpdateProfileInput {
   preferredLanguage?: LanguageMode;
   preferredDifficulty?: DifficultyLevel;
   preferredCategory?: PracticeCategoryId | null;
+  englishProficiencyLevel?: EnglishProficiencyLevel | null;
+  speakingGoals?: string[];
+  onboardingCompleted?: boolean;
 }
 
 export interface EvaluateAttemptInput {

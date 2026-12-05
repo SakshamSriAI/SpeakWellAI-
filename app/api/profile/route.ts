@@ -45,6 +45,9 @@ function mapProfileData(
     preferredLanguage: row.preferred_language,
     preferredDifficulty: row.preferred_difficulty ?? "beginner",
     preferredCategory: row.preferred_category ?? null,
+    englishProficiencyLevel: row.english_proficiency_level ?? null,
+    speakingGoals: Array.isArray(row.speaking_goals) ? row.speaking_goals : [],
+    onboardingCompleted: Boolean(row.onboarding_completed),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

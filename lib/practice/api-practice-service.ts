@@ -606,6 +606,9 @@ export const apiPracticeService: PracticeService = {
       preferredCategory: data.preferredCategory
         ? getCategoryById(data.preferredCategory).id
         : null,
+      englishProficiencyLevel: data.englishProficiencyLevel ?? null,
+      speakingGoals: Array.isArray(data.speakingGoals) ? data.speakingGoals : [],
+      onboardingCompleted: Boolean(data.onboardingCompleted),
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };
@@ -627,6 +630,15 @@ export const apiPracticeService: PracticeService = {
         ? getCategoryById(input.preferredCategory).backendCategory
         : null;
     }
+    if (input.englishProficiencyLevel !== undefined) {
+      body.english_proficiency_level = input.englishProficiencyLevel;
+    }
+    if (input.speakingGoals !== undefined) {
+      body.speaking_goals = input.speakingGoals;
+    }
+    if (input.onboardingCompleted !== undefined) {
+      body.onboarding_completed = input.onboardingCompleted;
+    }
 
     const data = await fetchWithSessionRetry<UserProfileData>("/api/profile", {
       method: "PATCH",
@@ -644,6 +656,9 @@ export const apiPracticeService: PracticeService = {
       preferredCategory: data.preferredCategory
         ? getCategoryById(data.preferredCategory).id
         : null,
+      englishProficiencyLevel: data.englishProficiencyLevel ?? null,
+      speakingGoals: Array.isArray(data.speakingGoals) ? data.speakingGoals : [],
+      onboardingCompleted: Boolean(data.onboardingCompleted),
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };

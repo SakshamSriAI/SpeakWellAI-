@@ -448,6 +448,9 @@ export const mockPracticeService: PracticeService = {
       preferredLanguage: "en-IN",
       preferredDifficulty: "beginner",
       preferredCategory: null,
+      englishProficiencyLevel: null,
+      speakingGoals: [],
+      onboardingCompleted: false,
       createdAt: "2026-11-29T00:00:00.000Z",
       updatedAt: "2026-11-29T00:00:00.000Z",
     };
@@ -461,6 +464,9 @@ export const mockPracticeService: PracticeService = {
       preferredLanguage: input.preferredLanguage ?? "en-IN",
       preferredDifficulty: input.preferredDifficulty ?? "beginner",
       preferredCategory: input.preferredCategory ?? null,
+      englishProficiencyLevel: input.englishProficiencyLevel ?? null,
+      speakingGoals: input.speakingGoals ?? [],
+      onboardingCompleted: input.onboardingCompleted ?? false,
       createdAt: "2026-11-29T00:00:00.000Z",
       updatedAt: new Date().toISOString(),
     };

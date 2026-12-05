@@ -45,6 +45,8 @@ export type ProfileRow = {
   preferred_difficulty?: QuestionDifficulty;
   preferred_category?: PracticeCategory | null;
   english_proficiency_level: EnglishProficiencyLevel | null;
+  speaking_goals?: string[];
+  onboarding_completed?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -56,6 +58,8 @@ export type ProfileInsert = {
   preferred_difficulty?: QuestionDifficulty;
   preferred_category?: PracticeCategory | null;
   english_proficiency_level?: EnglishProficiencyLevel | null;
+  speaking_goals?: string[];
+  onboarding_completed?: boolean;
   created_at?: string;
   updated_at?: string;
 };
@@ -66,6 +70,8 @@ export type ProfileUpdate = {
   preferred_difficulty?: QuestionDifficulty;
   preferred_category?: PracticeCategory | null;
   english_proficiency_level?: EnglishProficiencyLevel | null;
+  speaking_goals?: string[];
+  onboarding_completed?: boolean;
 };
 
 export type PracticeQuestionRow = {

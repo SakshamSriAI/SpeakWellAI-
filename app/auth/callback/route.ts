@@ -22,6 +22,30 @@ export async function GET(request: NextRequest) {
     return context.applyToResponse(failRedirect);
   }
 
-  const okRedirect = NextResponse.redirect(new URL(nextPath, url.origin));
+  let destination = nextPath;
+
+  try {
+    const { data: userResult } = await context.supabase.auth.getUser();
+    const user = userResult?.user;
+    if (user && !user.is_anonymous && typeof context.supabase.from === "function") {
+      const { data: profile, error: profileError } = await context.supabase
+        .from("profiles")
+        .select("onboarding_completed")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profileError) {
+        if (!profile?.onboarding_completed) {
+          destination = "/onboarding";
+        } else if (destination === "/onboarding") {
+          destination = "/progress";
+        }
+      }
+    }
+  } catch {
+    // Fail open to sanitized nextPath if onboarding check fails
+  }
+
+  const okRedirect = NextResponse.redirect(new URL(destination, url.origin));
   return context.applyToResponse(okRedirect);
 }

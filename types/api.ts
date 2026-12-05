@@ -1,4 +1,5 @@
 import type {
+  EnglishProficiencyLevel,
   PracticeCategory,
   PracticeSessionStatus,
   PreferredLanguage,
@@ -191,6 +192,9 @@ export interface UserProfileData {
   preferredLanguage: PreferredLanguage;
   preferredDifficulty: QuestionDifficulty;
   preferredCategory: PracticeCategory | null;
+  englishProficiencyLevel: EnglishProficiencyLevel | null;
+  speakingGoals: string[];
+  onboardingCompleted: boolean;
   createdAt: string;
   updatedAt: string;
 }
