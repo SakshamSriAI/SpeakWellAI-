@@ -12,6 +12,7 @@ const REGISTERED_ONLY_PAGES = ["/progress", "/profile", "/onboarding", "/reset-p
 const ONBOARDING_CHECK_PAGES = [
   "/progress",
   "/profile",
+  "/practice",
   "/onboarding",
   "/login",
   "/signup",
@@ -77,7 +78,8 @@ export function resolveAuthRouteRedirect({
     if (
       isAuthPage ||
       matchesRoutePrefix(pathname, "/progress") ||
-      matchesRoutePrefix(pathname, "/profile")
+      matchesRoutePrefix(pathname, "/profile") ||
+      matchesRoutePrefix(pathname, "/practice")
     ) {
       return "/onboarding";
     }

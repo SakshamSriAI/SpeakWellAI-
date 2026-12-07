@@ -193,16 +193,16 @@ export function AuthForm({ mode, redirectTo, oauthError }: AuthFormProps) {
         </p>
         <div className="mt-6 flex flex-col gap-3">
           <Link
-            href="/practice"
+            href="/login?next=%2Fonboarding"
             className="inline-flex items-center justify-center rounded-full bg-deep-green px-5 py-3 text-sm font-medium text-[#F3EBDD] dark:text-[#292720]"
           >
-            Continue to Practice Studio
+            Go to Login
           </Link>
           <Link
-            href="/login"
+            href="/practice"
             className="inline-flex items-center justify-center rounded-full border border-border-paper bg-bg px-5 py-3 text-sm font-medium text-ink"
           >
-            Go to Login
+            Continue as Guest in Practice Studio
           </Link>
         </div>
       </div>

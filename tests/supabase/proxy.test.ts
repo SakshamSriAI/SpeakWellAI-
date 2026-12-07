@@ -204,8 +204,8 @@ describe("Next.js 16 proxy session helper", () => {
 
     const { updateSupabaseSession } = await import("@/lib/supabase/proxy");
 
-    // Incomplete onboarding: /progress, /profile, /login, /signup -> /onboarding; /onboarding & /practice -> 200
-    for (const path of ["/progress", "/profile", "/login", "/signup"]) {
+    // Incomplete onboarding: /progress, /profile, /practice, /practice/session, /login, /signup -> /onboarding; /onboarding -> 200
+    for (const path of ["/progress", "/profile", "/practice", "/practice/session", "/login", "/signup"]) {
       const res = await updateSupabaseSession(
         new NextRequest(`http://localhost:3000${path}`),
       );
@@ -215,11 +215,8 @@ describe("Next.js 16 proxy session helper", () => {
     expect(
       (await updateSupabaseSession(new NextRequest("http://localhost:3000/onboarding"))).status,
     ).toBe(200);
-    expect(
-      (await updateSupabaseSession(new NextRequest("http://localhost:3000/practice"))).status,
-    ).toBe(200);
 
-    // Completed onboarding: /onboarding, /login, /signup -> /progress; /progress, /profile, /practice -> 200
+    // Completed onboarding: /onboarding, /login, /signup -> /progress; /progress, /profile, /practice, /practice/session -> 200
     onboardingCompleted = true;
     for (const path of ["/onboarding", "/login", "/signup"]) {
       const res = await updateSupabaseSession(
@@ -228,7 +225,7 @@ describe("Next.js 16 proxy session helper", () => {
       expect(res.status).toBe(307);
       expect(res.headers.get("location")).toBe("http://localhost:3000/progress");
     }
-    for (const path of ["/progress", "/profile", "/practice"]) {
+    for (const path of ["/progress", "/profile", "/practice", "/practice/session"]) {
       const res = await updateSupabaseSession(
         new NextRequest(`http://localhost:3000${path}`),
       );

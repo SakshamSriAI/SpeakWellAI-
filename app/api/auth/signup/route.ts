@@ -57,15 +57,19 @@ export async function POST(request: NextRequest) {
     }
 
     const displayName = body.name && body.name.length > 0 ? body.name : undefined;
+    const emailRedirectTo = `${request.nextUrl.origin}/auth/callback?next=%2Fonboarding`;
 
     // Case 1: Active anonymous guest -> upgrade in-place preserving user.id and all history
     if (currentUser && currentUser.is_anonymous) {
       const { data: updateData, error: updateError } =
-        await context.supabase.auth.updateUser({
-          email: body.email,
-          password: body.password,
-          ...(displayName ? { data: { display_name: displayName } } : {}),
-        });
+        await context.supabase.auth.updateUser(
+          {
+            email: body.email,
+            password: body.password,
+            ...(displayName ? { data: { display_name: displayName } } : {}),
+          },
+          { emailRedirectTo },
+        );
 
       if (updateError) {
         const msg = updateError.message.toLowerCase();
@@ -162,6 +166,7 @@ export async function POST(request: NextRequest) {
         email: body.email,
         password: body.password,
         options: {
+          emailRedirectTo,
           ...(displayName ? { data: { display_name: displayName } } : {}),
         },
       });

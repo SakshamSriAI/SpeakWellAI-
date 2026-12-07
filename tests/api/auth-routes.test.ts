@@ -99,11 +99,14 @@ describe("Optional Auth API routes", () => {
     expect(body.success).toBe(true);
     expect(body.data.upgradedFromGuest).toBe(true);
     expect(body.data.user.id).toBe(GUEST_USER_ID);
-    expect(mockUpdateUser).toHaveBeenCalledWith({
-      email: "aarav@example.com",
-      password: "password123",
-      data: { display_name: "Aarav" },
-    });
+    expect(mockUpdateUser).toHaveBeenCalledWith(
+      {
+        email: "aarav@example.com",
+        password: "password123",
+        data: { display_name: "Aarav" },
+      },
+      { emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fonboarding" },
+    );
     expect(mockUpdateOwnProfile).toHaveBeenCalledWith(
       expect.anything(),
       GUEST_USER_ID,
@@ -141,6 +144,13 @@ describe("Optional Auth API routes", () => {
     );
     expect(okRes.status).toBe(201);
     expect((await okRes.json()).data.upgradedFromGuest).toBe(false);
+    expect(mockSignUp).toHaveBeenCalledWith({
+      email: "newuser@example.com",
+      password: "password123",
+      options: {
+        emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fonboarding",
+      },
+    });
 
     const badRes = await POST(
       new NextRequest("http://localhost:3000/api/auth/signup", {
