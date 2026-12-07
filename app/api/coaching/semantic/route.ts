@@ -15,6 +15,8 @@ import { getGeminiEnv } from "@/lib/validations/env";
 import { hasPublicSupabaseEnv } from "@/lib/validations/env.public";
 import { semanticCoachingRequestSchema } from "@/lib/validations/semantic-coaching";
 
+export const maxDuration = 30;
+
 const SEMANTIC_COACHING_RATE_LIMIT = {
   keyPrefix: "api:coaching:semantic:post",
   limit: 25,
@@ -60,21 +62,17 @@ export async function POST(request: NextRequest) {
 
     const result = await generateSemanticCoachingWithGemini(payload);
 
-    return successResponse(result, {
+    const response = successResponse(result, {
       status: 200,
-      headers: {
-        ...context.getResponseHeaders(),
-        ...rateLimitHeaders,
-      },
+      headers: rateLimitHeaders,
     });
+    return context.applyToResponse(response);
   } catch (error) {
-    return handleApiError(error, {
+    const response = handleApiError(error, {
       route: "/api/coaching/semantic",
       requestId: sanitizeRequestId(requestId),
-      headers: {
-        ...(context?.getResponseHeaders() ?? {}),
-        ...(rateLimitHeaders ?? {}),
-      },
+      headers: rateLimitHeaders,
     });
+    return context ? context.applyToResponse(response) : response;
   }
 }

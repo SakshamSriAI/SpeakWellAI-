@@ -46,21 +46,17 @@ export async function GET(request: NextRequest) {
       confidenceLevel: learningPath.profile.confidenceLevel,
     });
 
-    return successResponse(learningPath, {
+    const response = successResponse(learningPath, {
       status: 200,
-      headers: {
-        ...context.getResponseHeaders(),
-        ...rateLimitHeaders,
-      },
+      headers: rateLimitHeaders,
     });
+    return context.applyToResponse(response);
   } catch (error) {
-    return handleApiError(error, {
+    const response = handleApiError(error, {
       route: "/api/learning-path",
       requestId,
-      headers: {
-        ...(context?.getResponseHeaders() ?? {}),
-        ...(rateLimitHeaders ?? {}),
-      },
+      headers: rateLimitHeaders,
     });
+    return context ? context.applyToResponse(response) : response;
   }
 }

@@ -7,8 +7,8 @@ import { logger } from "@/lib/utils/logger";
 import { sanitizeRedirectPath } from "@/lib/validations/auth";
 import { getPublicSupabaseEnv, hasPublicSupabaseEnv } from "@/lib/validations/env.public";
 
-const AUTH_PAGES = ["/login", "/signup"] as const;
-const REGISTERED_ONLY_PAGES = ["/progress", "/profile", "/onboarding"] as const;
+const AUTH_PAGES = ["/login", "/signup", "/forgot-password"] as const;
+const REGISTERED_ONLY_PAGES = ["/progress", "/profile", "/onboarding", "/reset-password"] as const;
 const ONBOARDING_CHECK_PAGES = [
   "/progress",
   "/profile",
@@ -65,6 +65,9 @@ export function resolveAuthRouteRedirect({
   if (user.is_anonymous) {
     if (isOnboardingPage) {
       return "/signup?next=%2Fonboarding";
+    }
+    if (matchesRoutePrefix(pathname, "/reset-password")) {
+      return "/login?next=%2Freset-password";
     }
     return null;
   }

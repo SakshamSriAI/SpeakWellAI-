@@ -107,4 +107,22 @@ describe("GET /auth/callback", () => {
       "http://localhost:3000/login?error=oauth_failed",
     );
   });
+
+  it("preserves /reset-password destination for password recovery even if onboarding is incomplete", async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: "user-1", is_anonymous: false } },
+    });
+    mockMaybeSingle.mockResolvedValue({
+      data: { onboarding_completed: false },
+      error: null,
+    });
+
+    const { GET } = await import("@/app/auth/callback/route");
+    const res = await GET(
+      new NextRequest("http://localhost:3000/auth/callback?code=abc&next=/reset-password"),
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/reset-password");
+  });
 });

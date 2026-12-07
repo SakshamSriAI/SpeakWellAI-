@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { getOrCreateProfile, updateOwnProfile } from "@/lib/services/practice.service";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import {
   createRouteHandlerSupabaseClient,
   type RouteHandlerSupabaseContext,
@@ -191,9 +192,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (signUpData.user && signUpData.session) {
+    const isNewUnconfirmedSignup = Boolean(
+      signUpData.user &&
+        !signUpData.session &&
+        (!Array.isArray(signUpData.user.identities) ||
+          signUpData.user.identities.length > 0),
+    );
+
+    if (signUpData.user && (signUpData.session || isNewUnconfirmedSignup)) {
       try {
-        await getOrCreateProfile(context.supabase, signUpData.user.id);
+        const profileClient = signUpData.session
+          ? context.supabase
+          : createAdminSupabaseClient();
+        await getOrCreateProfile(profileClient, signUpData.user.id);
         const profileUpdates: Record<string, unknown> = {};
         if (displayName) {
           profileUpdates.display_name = displayName;
@@ -209,7 +220,7 @@ export async function POST(request: NextRequest) {
         }
         if (Object.keys(profileUpdates).length > 0) {
           await updateOwnProfile(
-            context.supabase,
+            profileClient,
             signUpData.user.id,
             profileUpdates,
           );

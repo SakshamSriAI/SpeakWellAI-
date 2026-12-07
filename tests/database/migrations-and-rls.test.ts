@@ -23,7 +23,20 @@ describe("Phase 2 SQL migrations consistency and security", () => {
       "20261129000800_phase9_attempt_live_insights.sql",
       "20261129000900_phase10_revoke_client_live_insights_update.sql",
       "20261205000100_phase11_profile_onboarding_fields.sql",
+      "20261207000100_phase12_personalized_onboarding.sql",
+      "20261207000200_phase13_security_hardening.sql",
     ]);
+  });
+
+  it("defines Phase 12 personalized onboarding columns and column-level update grants", () => {
+    const phase12Sql = readMigration("20261207000100_phase12_personalized_onboarding.sql");
+    expect(phase12Sql).toContain("profession text null");
+    expect(phase12Sql).toContain("custom_profession text null");
+    expect(phase12Sql).toContain("onboarding_followup_qa jsonb not null default '[]'::jsonb");
+    expect(phase12Sql).toContain("communication_challenges text[] not null default '{}'");
+    expect(phase12Sql).toContain("personalized_summary text null");
+    expect(phase12Sql).toContain("tutorial_completed boolean not null default false");
+    expect(phase12Sql).toContain("grant update (");
   });
 
   it("defines speaking_goals and onboarding_completed with max-10 check and column-level update grants", () => {

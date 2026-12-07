@@ -18,6 +18,12 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
+/**
+ * Process-local sliding-window rate limiter.
+ * For multi-instance Vercel production deployments, complement this with
+ * Vercel WAF rate-limiting rules or an Upstash Redis-backed store so limits
+ * are enforced globally across serverless instances.
+ */
 const MAX_TRACKED_KEYS = 5000;
 const buckets = new Map<string, RateLimitBucket>();
 

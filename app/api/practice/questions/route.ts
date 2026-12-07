@@ -25,14 +25,15 @@ const QUESTIONS_RATE_LIMIT = {
 export async function GET(request: NextRequest) {
   const requestId = request.headers.get("x-request-id");
   let rateLimitHeaders: Record<string, string> | undefined;
-
-  const auth = await requireAuthenticatedRouteUser(
-    request,
-    "Authentication is required to view practice questions.",
-  );
+  let authContext: Awaited<ReturnType<typeof requireAuthenticatedRouteUser>>["context"];
 
   try {
     rateLimitHeaders = enforceRateLimit(request, QUESTIONS_RATE_LIMIT).headers;
+    const auth = await requireAuthenticatedRouteUser(
+      request,
+      "Authentication is required to view practice questions.",
+    );
+    authContext = auth.context;
     if (auth.error || !auth.result) {
       throw auth.error;
     }
@@ -48,7 +49,74 @@ export async function GET(request: NextRequest) {
 
     const filters = validateWithSchema(practiceQuestionsSearchSchema, rawQuery);
     const rows = await listActiveQuestions(auth.result.context.supabase, filters);
-    const questions = rows.map(mapPracticeQuestionToItem);
+    let questions = rows.map(mapPracticeQuestionToItem);
+
+    if (!filters.category && questions.length > 1) {
+      try {
+        const profileQuery = auth.result.context.supabase
+          ?.from?.("profiles")
+          ?.select?.("preferred_category, profession, speaking_goals")
+          ?.eq?.("id", auth.result.userId)
+          ?.maybeSingle?.();
+        const profileRes = profileQuery ? await profileQuery : null;
+        const profileData = profileRes?.data as {
+          preferred_category?: string | null;
+          profession?: string | null;
+          speaking_goals?: string[] | null;
+        } | null;
+
+        if (profileData) {
+          const preferredCats = new Set<string>();
+          if (profileData.preferred_category) {
+            preferredCats.add(profileData.preferred_category);
+          }
+          const joined = `${profileData.profession ?? ""} ${(profileData.speaking_goals ?? []).join(" ")}`.toLowerCase();
+          if (
+            joined.includes("technical interview") ||
+            joined.includes("software")
+          ) {
+            preferredCats.add("technical_interview");
+          }
+          if (
+            joined.includes("hr interview") ||
+            joined.includes("job seeker")
+          ) {
+            preferredCats.add("hr_interview");
+          }
+          if (
+            joined.includes("workplace") ||
+            joined.includes("working professional") ||
+            joined.includes("business") ||
+            joined.includes("freelancer")
+          ) {
+            preferredCats.add("workplace_communication");
+          }
+          if (joined.includes("viva")) {
+            preferredCats.add("college_viva");
+          }
+          if (joined.includes("presentation")) {
+            preferredCats.add("presentation");
+          }
+          if (
+            joined.includes("everyday") ||
+            joined.includes("communication") ||
+            joined.includes("confidence") ||
+            joined.includes("filler")
+          ) {
+            preferredCats.add("everyday_conversation");
+          }
+
+          if (preferredCats.size > 0) {
+            questions = [
+              ...questions.filter((q) => preferredCats.has(q.category)),
+              ...questions.filter((q) => !preferredCats.has(q.category)),
+            ];
+          }
+        }
+      } catch {
+        // Best-effort personalization: fail open if profile lookup is unavailable.
+      }
+    }
 
     const payload: PracticeQuestionsData = {
       questions,
@@ -73,6 +141,6 @@ export async function GET(request: NextRequest) {
       requestId,
       headers: rateLimitHeaders,
     });
-    return auth.context ? auth.context.applyToResponse(response) : response;
+    return authContext ? authContext.applyToResponse(response) : response;
   }
 }

@@ -60,21 +60,17 @@ export async function GET(request: NextRequest) {
       totalCompletedSessions: progress.summary.totalCompletedSessions,
     });
 
-    return successResponse(progress, {
+    const response = successResponse(progress, {
       status: 200,
-      headers: {
-        ...context.getResponseHeaders(),
-        ...rateLimitHeaders,
-      },
+      headers: rateLimitHeaders,
     });
+    return context.applyToResponse(response);
   } catch (error) {
-    return handleApiError(error, {
+    const response = handleApiError(error, {
       route: "/api/progress",
       requestId,
-      headers: {
-        ...(context?.getResponseHeaders() ?? {}),
-        ...(rateLimitHeaders ?? {}),
-      },
+      headers: rateLimitHeaders,
     });
+    return context ? context.applyToResponse(response) : response;
   }
 }

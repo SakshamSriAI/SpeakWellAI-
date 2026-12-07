@@ -37,6 +37,11 @@ vi.mock("@/lib/services/practice.service", () => ({
   updateOwnProfile: mockUpdateOwnProfile,
 }));
 
+const mockAdminClient = { from: vi.fn() };
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminSupabaseClient: vi.fn(() => mockAdminClient),
+}));
+
 describe("Optional Auth API routes", () => {
   const ORIGINAL_ENV = { ...process.env };
 
@@ -217,7 +222,60 @@ describe("Optional Auth API routes", () => {
 
   it("prevents open redirects in sanitizeRedirectPath", () => {
     expect(sanitizeRedirectPath("//evil.com")).toBe("/practice");
+    expect(sanitizeRedirectPath("/\\evil.com")).toBe("/practice");
+    expect(sanitizeRedirectPath("/practice\r\nLocation: https://evil.com")).toBe("/practice");
     expect(sanitizeRedirectPath("https://evil.com")).toBe("/practice");
     expect(sanitizeRedirectPath("/practice/session")).toBe("/practice/session");
+  });
+
+  it("persists signup preferences when email confirmation is required", async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: null });
+    mockSignUp.mockResolvedValueOnce({
+      data: {
+        user: {
+          id: "22222222-2222-4222-8222-222222222222",
+          email: "priya@example.com",
+          identities: [{ id: "id-1" }],
+        },
+        session: null,
+      },
+      error: null,
+    });
+
+    const { POST } = await import("@/app/api/auth/signup/route");
+    const res = await POST(
+      new NextRequest("http://localhost:3000/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: "priya@example.com",
+          password: "password123",
+          name: "Priya",
+          preferences: {
+            preferred_language: "hinglish",
+            preferred_difficulty: "intermediate",
+            preferred_category: "hr_interview",
+          },
+        }),
+      }),
+    );
+
+    const body = await res.json();
+    expect(res.status).toBe(201);
+    expect(body.data.requiresEmailConfirmation).toBe(true);
+    expect(mockGetOrCreateProfile).toHaveBeenCalledWith(
+      mockAdminClient,
+      "22222222-2222-4222-8222-222222222222",
+    );
+    expect(mockUpdateOwnProfile).toHaveBeenCalledWith(
+      mockAdminClient,
+      "22222222-2222-4222-8222-222222222222",
+      {
+        display_name: "Priya",
+        preferred_language: "hinglish",
+        preferred_difficulty: "intermediate",
+        preferred_category: "hr_interview",
+      },
+    );
   });
 });

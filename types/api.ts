@@ -1,5 +1,6 @@
 import type {
   EnglishProficiencyLevel,
+  OnboardingFollowupQA,
   PracticeCategory,
   PracticeSessionStatus,
   PreferredLanguage,
@@ -195,6 +196,12 @@ export interface UserProfileData {
   englishProficiencyLevel: EnglishProficiencyLevel | null;
   speakingGoals: string[];
   onboardingCompleted: boolean;
+  profession: string | null;
+  customProfession: string | null;
+  onboardingFollowupQa: OnboardingFollowupQA[];
+  communicationChallenges: string[];
+  personalizedSummary: string | null;
+  tutorialCompleted: boolean;
   createdAt: string;
   updatedAt: string;
 }

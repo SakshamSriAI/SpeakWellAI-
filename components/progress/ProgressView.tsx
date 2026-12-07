@@ -149,8 +149,18 @@ export function ProgressView() {
             SPEAKING PROGRESS
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-[#161917] sm:text-4xl dark:text-ink">
-            Your Speaking Progress
+            {!isGuest && profile?.displayName
+              ? `Welcome back, ${profile.displayName}`
+              : "Your Speaking Progress"}
           </h1>
+          {!isGuest &&
+            (profile?.personalizedSummary ||
+              learningPath?.recommendations[0]?.title) && (
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5C615C] dark:text-ink-secondary">
+                {profile?.personalizedSummary ??
+                  `Your next step: ${learningPath?.recommendations[0]?.title}`}
+              </p>
+            )}
         </div>
 
         <Link

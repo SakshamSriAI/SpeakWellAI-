@@ -22,8 +22,14 @@ import type {
 } from "@/types/database";
 
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
-const GEMINI_TIMEOUT_MS = 45_000;
+const GEMINI_TIMEOUT_MS = 25_000;
 const MAX_GEMINI_RETRIES = 1;
+
+export interface EvaluateSpeakerContext {
+  profession?: string | null;
+  speakingGoals?: string[];
+  communicationChallenges?: string[];
+}
 
 export interface EvaluateTranscriptInput {
   transcript: string;
@@ -34,6 +40,7 @@ export interface EvaluateTranscriptInput {
   detectedLanguage?: string | null;
   durationSeconds?: number | null;
   liveInsights?: LiveInsightsSummary | null;
+  speakerContext?: EvaluateSpeakerContext | null;
 }
 
 export interface GeminiModelsClient {
@@ -105,6 +112,7 @@ const SYSTEM_INSTRUCTION = [
   "- Never fabricate live delivery measurements. Do not penalise thoughtful pauses or calm, slower pacing when clarity is maintained, and never treat higher WPM as automatically better.",
   "- When live coaching events are present (such as repeated fillers, pace adjustments, or consistent pace), acknowledge the observable pattern constructively with a practical next step instead of repeating a short live hint verbatim.",
   "- Give constructive, respectful, actionable feedback tailored to a student or fresher.",
+  "- When <speaker_context> is provided, tailor your actionable suggestions and examples to their background, goals, and stated communication challenges without biasing objective grammar/fluency scores or inventing unstated personal details.",
   "",
   "Improved response requirements:",
   "- Preserve the speaker's original meaning, facts, and intent.",
@@ -186,6 +194,46 @@ function formatLiveInsightsSection(
   ];
 }
 
+function formatSpeakerContextSection(
+  speakerContext?: EvaluateSpeakerContext | null,
+): string[] {
+  if (!speakerContext) {
+    return [];
+  }
+
+  const lines: string[] = [];
+  if (speakerContext.profession?.trim()) {
+    lines.push(
+      `Profession/background: ${escapeDelimiterContent(speakerContext.profession.trim())}`,
+    );
+  }
+  if (speakerContext.speakingGoals && speakerContext.speakingGoals.length > 0) {
+    lines.push(
+      `Speaking goals: ${speakerContext.speakingGoals
+        .slice(0, 10)
+        .map((g) => escapeDelimiterContent(g))
+        .join(", ")}`,
+    );
+  }
+  if (
+    speakerContext.communicationChallenges &&
+    speakerContext.communicationChallenges.length > 0
+  ) {
+    lines.push(
+      `Self-reported communication challenges: ${speakerContext.communicationChallenges
+        .slice(0, 10)
+        .map((c) => escapeDelimiterContent(c))
+        .join(", ")}`,
+    );
+  }
+
+  if (lines.length === 0) {
+    return [];
+  }
+
+  return ["", "<speaker_context>", ...lines, "</speaker_context>"];
+}
+
 function buildEvaluationPrompt(input: EvaluateTranscriptInput, cleanTranscript: string): string {
   const difficultyLine = input.difficulty
     ? `Selected difficulty: ${input.difficulty}`
@@ -204,6 +252,7 @@ function buildEvaluationPrompt(input: EvaluateTranscriptInput, cleanTranscript: 
     `Selected language mode: ${input.languageMode}`,
     detectedLanguageLine,
     durationLine,
+    ...formatSpeakerContextSection(input.speakerContext),
     ...formatLiveInsightsSection(input.liveInsights),
     "",
     "<practice_prompt>",
@@ -362,7 +411,7 @@ export async function evaluateTranscriptWithGemini(
               responseJsonSchema: GEMINI_EVALUATION_JSON_SCHEMA,
               thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
               temperature: 0.3,
-              maxOutputTokens: 1200,
+              maxOutputTokens: 2400,
               abortSignal: signal,
             },
           }),

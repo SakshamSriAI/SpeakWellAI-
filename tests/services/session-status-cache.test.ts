@@ -3,6 +3,7 @@ import {
   getClientSessionStatus,
   invalidateSessionStatusCache,
   isRegisteredAuthenticatedSession,
+  subscribeSessionStatusInvalidation,
 } from "@/components/auth/session-status-cache";
 import type { SessionStatusData } from "@/types/api";
 
@@ -124,6 +125,75 @@ describe("session-status-cache & Start Practising routing", () => {
     invalidateSessionStatusCache();
     const afterLogout = await getClientSessionStatus();
     expect(isRegisteredAuthenticatedSession(afterLogout)).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("notifies subscribed listeners on invalidateSessionStatusCache() so mounted AccountControl refreshes displayName", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            authenticated: true,
+            status: "authenticated",
+            isGuest: false,
+            canUpgrade: false,
+            user: {
+              id: "user-1",
+              isAnonymous: false,
+              email: "user@example.com",
+              displayName: "Aarav",
+              authProvider: "email",
+              createdAt: "2026-11-29T12:00:00Z",
+            },
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            authenticated: true,
+            status: "authenticated",
+            isGuest: false,
+            canUpgrade: false,
+            user: {
+              id: "user-1",
+              isAnonymous: false,
+              email: "user@example.com",
+              displayName: "Aarav Sharma",
+              authProvider: "email",
+              createdAt: "2026-11-29T12:00:00Z",
+            },
+          },
+        }),
+      });
+
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    let latestDisplayName: string | null | undefined = null;
+    const syncListener = () => {
+      void getClientSessionStatus().then((s) => {
+        latestDisplayName = s?.user?.displayName;
+      });
+    };
+
+    const initial = await getClientSessionStatus();
+    latestDisplayName = initial?.user?.displayName;
+    expect(latestDisplayName).toBe("Aarav");
+
+    const unsubscribe = subscribeSessionStatusInvalidation(syncListener);
+    invalidateSessionStatusCache();
+
+    await vi.waitFor(() => {
+      expect(latestDisplayName).toBe("Aarav Sharma");
+    });
+
+    unsubscribe();
+    invalidateSessionStatusCache();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

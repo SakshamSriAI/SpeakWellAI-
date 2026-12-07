@@ -40,3 +40,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local recordings, reference backups, and Supabase CLI temp state
+*.mov
+SpeakWellAI_Final_Edit/
+supabase/.temp/

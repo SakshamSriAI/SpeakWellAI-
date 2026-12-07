@@ -17,6 +17,7 @@ import { hasPublicSupabaseEnv } from "@/lib/validations/env.public";
 export interface AuthenticatedRouteContext {
   context: RouteHandlerSupabaseContext;
   userId: string;
+  isAnonymous: boolean;
 }
 
 /**
@@ -94,7 +95,7 @@ export async function requireAuthenticatedRouteUser(
     }
 
     return {
-      result: { context, userId: user.id },
+      result: { context, userId: user.id, isAnonymous: Boolean(user.is_anonymous) },
       context,
     };
   } catch (error) {
@@ -105,7 +106,10 @@ export async function requireAuthenticatedRouteUser(
 export async function requireAuthenticatedRouteContext(
   request: NextRequest,
   unauthenticatedMessage = "Authentication is required.",
-): Promise<{ context: RouteHandlerSupabaseContext; user: { id: string } }> {
+): Promise<{
+  context: RouteHandlerSupabaseContext;
+  user: { id: string; isAnonymous: boolean };
+}> {
   const outcome = await requireAuthenticatedRouteUser(request, unauthenticatedMessage);
   if (outcome.error) {
     throw outcome.error;
@@ -119,6 +123,9 @@ export async function requireAuthenticatedRouteContext(
   }
   return {
     context: outcome.result.context,
-    user: { id: outcome.result.userId },
+    user: {
+      id: outcome.result.userId,
+      isAnonymous: outcome.result.isAnonymous,
+    },
   };
 }

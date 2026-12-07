@@ -38,6 +38,14 @@ export const QUESTION_DIFFICULTIES = [
 
 export type QuestionDifficulty = (typeof QUESTION_DIFFICULTIES)[number];
 
+export type OnboardingFollowupQA = {
+  id: string;
+  question: string;
+  inputType: "chips" | "text";
+  options?: string[];
+  answer: string;
+};
+
 export type ProfileRow = {
   id: string;
   display_name: string | null;
@@ -47,6 +55,12 @@ export type ProfileRow = {
   english_proficiency_level: EnglishProficiencyLevel | null;
   speaking_goals?: string[];
   onboarding_completed?: boolean;
+  profession?: string | null;
+  custom_profession?: string | null;
+  onboarding_followup_qa?: OnboardingFollowupQA[];
+  communication_challenges?: string[];
+  personalized_summary?: string | null;
+  tutorial_completed?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -60,6 +74,12 @@ export type ProfileInsert = {
   english_proficiency_level?: EnglishProficiencyLevel | null;
   speaking_goals?: string[];
   onboarding_completed?: boolean;
+  profession?: string | null;
+  custom_profession?: string | null;
+  onboarding_followup_qa?: OnboardingFollowupQA[];
+  communication_challenges?: string[];
+  personalized_summary?: string | null;
+  tutorial_completed?: boolean;
   created_at?: string;
   updated_at?: string;
 };
@@ -72,6 +92,12 @@ export type ProfileUpdate = {
   english_proficiency_level?: EnglishProficiencyLevel | null;
   speaking_goals?: string[];
   onboarding_completed?: boolean;
+  profession?: string | null;
+  custom_profession?: string | null;
+  onboarding_followup_qa?: OnboardingFollowupQA[];
+  communication_challenges?: string[];
+  personalized_summary?: string | null;
+  tutorial_completed?: boolean;
 };
 
 export type PracticeQuestionRow = {

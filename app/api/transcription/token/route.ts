@@ -70,21 +70,17 @@ export async function POST(request: NextRequest) {
       expiresInSeconds: tokenData.expiresInSeconds,
     });
 
-    return successResponse(tokenData, {
+    const response = successResponse(tokenData, {
       status: 200,
-      headers: {
-        ...context.getResponseHeaders(),
-        ...rateLimitHeaders,
-      },
+      headers: rateLimitHeaders,
     });
+    return context.applyToResponse(response);
   } catch (error) {
-    return handleApiError(error, {
+    const response = handleApiError(error, {
       route: "/api/transcription/token",
       requestId,
-      headers: {
-        ...(context?.getResponseHeaders() ?? {}),
-        ...(rateLimitHeaders ?? {}),
-      },
+      headers: rateLimitHeaders,
     });
+    return context ? context.applyToResponse(response) : response;
   }
 }

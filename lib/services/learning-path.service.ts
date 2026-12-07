@@ -827,8 +827,10 @@ export async function getUserLearningPath(
         .order("created_at", { ascending: false })
         .limit(1500),
       supabase
-        .from("user_profiles")
-        .select("preferred_language, preferred_difficulty, preferred_category")
+        .from("profiles")
+        .select(
+          "preferred_language, preferred_difficulty, preferred_category, profession, speaking_goals",
+        )
         .eq("id", userId)
         .maybeSingle(),
       supabase
@@ -860,16 +862,59 @@ export async function getUserLearningPath(
     );
   }
 
-  const profileRow = profileRes.data as {
+  let profileRow = profileRes.data as {
     preferred_language?: PreferredLanguage;
     preferred_difficulty?: QuestionDifficulty;
     preferred_category?: PracticeCategory | null;
+    profession?: string | null;
+    speaking_goals?: string[] | null;
   } | null;
+
+  if (profileRes.error) {
+    const fallbackProfileRes = await supabase
+      .from("profiles")
+      .select("preferred_language, preferred_difficulty, preferred_category")
+      .eq("id", userId)
+      .maybeSingle();
+    if (!fallbackProfileRes.error) {
+      profileRow = fallbackProfileRes.data as typeof profileRow;
+    }
+  }
+
+  let inferredCategory: PracticeCategory | null =
+    profileRow?.preferred_category ?? null;
+  if (!inferredCategory && (profileRow?.profession || profileRow?.speaking_goals?.length)) {
+    const joined = `${profileRow?.profession ?? ""} ${(profileRow?.speaking_goals ?? []).join(" ")}`.toLowerCase();
+    if (
+      joined.includes("technical interview") ||
+      joined.includes("software")
+    ) {
+      inferredCategory = "technical_interview";
+    } else if (
+      joined.includes("hr interview") ||
+      joined.includes("job seeker")
+    ) {
+      inferredCategory = "hr_interview";
+    } else if (joined.includes("viva")) {
+      inferredCategory = "college_viva";
+    } else if (joined.includes("presentation")) {
+      inferredCategory = "presentation";
+    } else if (
+      joined.includes("workplace") ||
+      joined.includes("working professional") ||
+      joined.includes("business") ||
+      joined.includes("freelancer")
+    ) {
+      inferredCategory = "workplace_communication";
+    } else {
+      inferredCategory = "everyday_conversation";
+    }
+  }
 
   const preferences: UserLearningPreferences = {
     preferredLanguage: profileRow?.preferred_language ?? "en-IN",
     preferredDifficulty: profileRow?.preferred_difficulty ?? "beginner",
-    preferredCategory: profileRow?.preferred_category ?? null,
+    preferredCategory: inferredCategory,
   };
 
   const questions: PracticeQuestionItem[] = (

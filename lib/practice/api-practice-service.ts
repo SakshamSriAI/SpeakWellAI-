@@ -609,6 +609,16 @@ export const apiPracticeService: PracticeService = {
       englishProficiencyLevel: data.englishProficiencyLevel ?? null,
       speakingGoals: Array.isArray(data.speakingGoals) ? data.speakingGoals : [],
       onboardingCompleted: Boolean(data.onboardingCompleted),
+      profession: data.profession ?? null,
+      customProfession: data.customProfession ?? null,
+      onboardingFollowupQa: Array.isArray(data.onboardingFollowupQa)
+        ? data.onboardingFollowupQa
+        : [],
+      communicationChallenges: Array.isArray(data.communicationChallenges)
+        ? data.communicationChallenges
+        : [],
+      personalizedSummary: data.personalizedSummary ?? null,
+      tutorialCompleted: Boolean(data.tutorialCompleted),
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };
@@ -639,6 +649,24 @@ export const apiPracticeService: PracticeService = {
     if (input.onboardingCompleted !== undefined) {
       body.onboarding_completed = input.onboardingCompleted;
     }
+    if (input.profession !== undefined) {
+      body.profession = input.profession;
+    }
+    if (input.customProfession !== undefined) {
+      body.custom_profession = input.customProfession;
+    }
+    if (input.onboardingFollowupQa !== undefined) {
+      body.onboarding_followup_qa = input.onboardingFollowupQa;
+    }
+    if (input.communicationChallenges !== undefined) {
+      body.communication_challenges = input.communicationChallenges;
+    }
+    if (input.personalizedSummary !== undefined) {
+      body.personalized_summary = input.personalizedSummary;
+    }
+    if (input.tutorialCompleted !== undefined) {
+      body.tutorial_completed = input.tutorialCompleted;
+    }
 
     const data = await fetchWithSessionRetry<UserProfileData>("/api/profile", {
       method: "PATCH",
@@ -659,6 +687,16 @@ export const apiPracticeService: PracticeService = {
       englishProficiencyLevel: data.englishProficiencyLevel ?? null,
       speakingGoals: Array.isArray(data.speakingGoals) ? data.speakingGoals : [],
       onboardingCompleted: Boolean(data.onboardingCompleted),
+      profession: data.profession ?? null,
+      customProfession: data.customProfession ?? null,
+      onboardingFollowupQa: Array.isArray(data.onboardingFollowupQa)
+        ? data.onboardingFollowupQa
+        : [],
+      communicationChallenges: Array.isArray(data.communicationChallenges)
+        ? data.communicationChallenges
+        : [],
+      personalizedSummary: data.personalizedSummary ?? null,
+      tutorialCompleted: Boolean(data.tutorialCompleted),
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };

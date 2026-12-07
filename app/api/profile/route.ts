@@ -48,6 +48,16 @@ function mapProfileData(
     englishProficiencyLevel: row.english_proficiency_level ?? null,
     speakingGoals: Array.isArray(row.speaking_goals) ? row.speaking_goals : [],
     onboardingCompleted: Boolean(row.onboarding_completed),
+    profession: row.profession ?? null,
+    customProfession: row.custom_profession ?? null,
+    onboardingFollowupQa: Array.isArray(row.onboarding_followup_qa)
+      ? row.onboarding_followup_qa
+      : [],
+    communicationChallenges: Array.isArray(row.communication_challenges)
+      ? row.communication_challenges
+      : [],
+    personalizedSummary: row.personalized_summary ?? null,
+    tutorialCompleted: Boolean(row.tutorial_completed),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

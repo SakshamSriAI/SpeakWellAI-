@@ -1,5 +1,6 @@
 import type {
   EnglishProficiencyLevel,
+  OnboardingFollowupQA,
   PracticeCategory as BackendPracticeCategory,
 } from "./database";
 
@@ -184,6 +185,12 @@ export interface UserProfile {
   englishProficiencyLevel?: EnglishProficiencyLevel | null;
   speakingGoals?: string[];
   onboardingCompleted?: boolean;
+  profession?: string | null;
+  customProfession?: string | null;
+  onboardingFollowupQa?: OnboardingFollowupQA[];
+  communicationChallenges?: string[];
+  personalizedSummary?: string | null;
+  tutorialCompleted?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -196,6 +203,12 @@ export interface UpdateProfileInput {
   englishProficiencyLevel?: EnglishProficiencyLevel | null;
   speakingGoals?: string[];
   onboardingCompleted?: boolean;
+  profession?: string | null;
+  customProfession?: string | null;
+  onboardingFollowupQa?: OnboardingFollowupQA[];
+  communicationChallenges?: string[];
+  personalizedSummary?: string | null;
+  tutorialCompleted?: boolean;
 }
 
 export interface EvaluateAttemptInput {

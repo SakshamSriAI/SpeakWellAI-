@@ -9,6 +9,7 @@ import {
   getClientSessionStatus,
   invalidateSessionStatusCache,
   isRegisteredAuthenticatedSession,
+  subscribeSessionStatusInvalidation,
 } from "./session-status-cache";
 
 export function AccountControl() {
@@ -20,14 +21,20 @@ export function AccountControl() {
 
   useEffect(() => {
     let cancelled = false;
-    void getClientSessionStatus().then((data) => {
-      if (!cancelled && data) {
-        setSession(data);
-      }
-    });
+    const loadSession = () => {
+      void getClientSessionStatus().then((data) => {
+        if (!cancelled && data) {
+          setSession(data);
+        }
+      });
+    };
+
+    loadSession();
+    const unsubscribe = subscribeSessionStatusInvalidation(loadSession);
 
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, []);
 

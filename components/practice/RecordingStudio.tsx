@@ -553,6 +553,21 @@ export function RecordingStudio({
       timerRef.current = window.setInterval(() => {
         elapsedRef.current += 1;
         setElapsedSeconds(elapsedRef.current);
+        if (elapsedRef.current >= 180) {
+          if (timerRef.current !== null) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
+          if (
+            mediaRecorderRef.current &&
+            mediaRecorderRef.current.state !== "inactive"
+          ) {
+            mediaRecorderRef.current.stop();
+          }
+          setStatusMessage(
+            "Reached the 3-minute (180s) recording limit. Review your recording or submit.",
+          );
+        }
       }, 1000);
     } catch (err) {
       cleanupMedia(false);
@@ -656,11 +671,12 @@ export function RecordingStudio({
     setStatusMessage(null);
     setPhase("loading");
 
+    let activeSessionId = sessionId;
     try {
-      let activeSessionId = sessionId;
       if (!activeSessionId) {
         const started = await practiceService.startSession({
           categoryId: resolvedCategory.id,
+          difficulty: sessionDifficulty ?? undefined,
           languageMode,
         });
         activeSessionId = started.sessionId;
@@ -750,9 +766,13 @@ export function RecordingStudio({
           );
           return;
         }
-        if (err.code === "EVALUATION_ALREADY_EXISTS" && sessionId && createdAttemptRef.current) {
+        if (
+          err.code === "EVALUATION_ALREADY_EXISTS" &&
+          activeSessionId &&
+          createdAttemptRef.current
+        ) {
           const params = new URLSearchParams({
-            sessionId,
+            sessionId: activeSessionId,
             attemptId: createdAttemptRef.current.attemptId,
             attempt: String(createdAttemptRef.current.attemptNumber),
             question: currentQuestion.id,

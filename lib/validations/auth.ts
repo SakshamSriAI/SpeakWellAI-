@@ -48,6 +48,34 @@ export const signupBodySchema = z
   })
   .strict();
 
+export const deleteAccountBodySchema = z
+  .object({
+    confirm: z.literal("DELETE", {
+      error: "Type DELETE to confirm permanent account deletion.",
+    }),
+  })
+  .strict();
+
+export const forgotPasswordBodySchema = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .min(1, "Please enter your email address.")
+      .email("Please enter a valid email address.")
+      .max(254, "Email address is too long."),
+  })
+  .strict();
+
+export const resetPasswordBodySchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters long.")
+      .max(128, "Password cannot exceed 128 characters."),
+  })
+  .strict();
+
 /**
  * Prevents open redirects by allowing only internal relative paths.
  */
@@ -57,7 +85,7 @@ export function sanitizeRedirectPath(
 ): string {
   if (!rawPath) return fallback;
   const trimmed = rawPath.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
+  if (!/^\/(?![/\\])[^\r\n]*$/.test(trimmed)) {
     return fallback;
   }
   return trimmed;

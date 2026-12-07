@@ -303,6 +303,16 @@ export function AuthForm({ mode, redirectTo, oauthError }: AuthFormProps) {
             placeholder={isSignup ? "At least 8 characters" : "Enter your password"}
             className="mt-1.5 w-full rounded-xl border border-border-paper bg-bg px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-secondary/60 focus:border-deep-green focus:outline-none"
           />
+          {!isSignup && (
+            <div className="mt-1.5 flex justify-end">
+              <Link
+                href="/forgot-password"
+                className="font-mono text-[11px] text-olive underline-offset-4 hover:text-ink hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
+          )}
         </div>
 
         {isSignup && (

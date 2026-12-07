@@ -29,7 +29,7 @@ import {
 } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 import { enforceRateLimit } from "@/lib/utils/rate-limit";
-import { validateWithSchema } from "@/lib/validations/common";
+import { parseJsonBody } from "@/lib/validations/common";
 import { getAdminSupabaseEnv, getGeminiEnv } from "@/lib/validations/env";
 import { hasPublicSupabaseEnv } from "@/lib/validations/env.public";
 import {
@@ -37,6 +37,8 @@ import {
   validateTranscriptForEvaluation,
 } from "@/lib/validations/evaluation";
 import type { EvaluationResultData } from "@/types/api";
+
+export const maxDuration = 60;
 
 const EVALUATION_RATE_LIMIT = {
   keyPrefix: "api:evaluation:post",
@@ -120,21 +122,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch (error) {
-      throw new AppError(
-        ERROR_CODES.INVALID_JSON,
-        "Request body must be valid JSON.",
-        400,
-        { cause: error },
-      );
-    }
-
-    const { attemptId, liveInsights: rawLiveInsights } = validateWithSchema(
+    const { attemptId, liveInsights: rawLiveInsights } = await parseJsonBody(
+      request,
       evaluationRequestSchema,
-      rawBody,
     );
 
     // Verify ownership via RLS-enforced user client before any evaluation or admin write.
@@ -153,13 +143,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const transcript = validateTranscriptForEvaluation(attempt.transcript);
     const persistedInsights = sanitizeLiveInsightsSummary(attempt.live_insights);
     const incomingInsights = sanitizeLiveInsightsSummary(rawLiveInsights);
     const resolvedLiveInsights = persistedInsights ?? incomingInsights;
     const adminSupabase = createAdminSupabaseClient();
 
     // Persist validated live insights via service_role after RLS ownership verification
-    // so client-side roles cannot write or tamper with live_insights directly.
+    // and transcript validation so invalid attempts are never mutated.
     if (!persistedInsights && incomingInsights) {
       await saveAttemptLiveInsights(
         adminSupabase,
@@ -168,13 +159,49 @@ export async function POST(request: NextRequest) {
         incomingInsights as unknown as Record<string, unknown>,
       );
     }
-
-    const transcript = validateTranscriptForEvaluation(attempt.transcript);
     const attemptContext = await getPracticeAttemptEvaluationContext(
       context.supabase,
       user.id,
       attempt,
     );
+
+    let speakerContext:
+      | {
+          profession?: string | null;
+          speakingGoals?: string[];
+          communicationChallenges?: string[];
+        }
+      | undefined;
+    try {
+      const profileQuery = context.supabase
+        ?.from?.("profiles")
+        ?.select?.(
+          "profession, custom_profession, speaking_goals, communication_challenges",
+        )
+        ?.eq?.("id", user.id)
+        ?.maybeSingle?.();
+      const profileRes = profileQuery ? await profileQuery : null;
+      const profileData = profileRes?.data as {
+        profession?: string | null;
+        custom_profession?: string | null;
+        speaking_goals?: string[] | null;
+        communication_challenges?: string[] | null;
+      } | null;
+
+      if (profileData) {
+        const professionLabel =
+          profileData.profession === "Other" && profileData.custom_profession
+            ? profileData.custom_profession
+            : profileData.profession ?? null;
+        speakerContext = {
+          profession: professionLabel,
+          speakingGoals: profileData.speaking_goals ?? [],
+          communicationChallenges: profileData.communication_challenges ?? [],
+        };
+      }
+    } catch {
+      // Best-effort personalization: fail open if profile lookup is unavailable.
+    }
 
     const evaluationOutput = await evaluateTranscriptWithGemini({
       transcript,
@@ -185,6 +212,7 @@ export async function POST(request: NextRequest) {
       detectedLanguage: attempt.transcript_language,
       durationSeconds: attempt.duration_seconds,
       liveInsights: resolvedLiveInsights,
+      speakerContext,
     });
 
     const savedRow = await saveSpeakingEvaluation(adminSupabase, user.id, {

@@ -23,14 +23,15 @@ export async function POST(
 ) {
   const requestId = request.headers.get("x-request-id");
   let rateLimitHeaders: Record<string, string> | undefined;
-
-  const auth = await requireAuthenticatedRouteUser(
-    request,
-    "Authentication is required to complete a practice session.",
-  );
+  let authContext: Awaited<ReturnType<typeof requireAuthenticatedRouteUser>>["context"];
 
   try {
     rateLimitHeaders = enforceRateLimit(request, SESSION_COMPLETE_RATE_LIMIT).headers;
+    const auth = await requireAuthenticatedRouteUser(
+      request,
+      "Authentication is required to complete a practice session.",
+    );
+    authContext = auth.context;
     if (auth.error || !auth.result) {
       throw auth.error;
     }
@@ -61,6 +62,6 @@ export async function POST(
       requestId,
       headers: rateLimitHeaders,
     });
-    return auth.context ? auth.context.applyToResponse(response) : response;
+    return authContext ? authContext.applyToResponse(response) : response;
   }
 }

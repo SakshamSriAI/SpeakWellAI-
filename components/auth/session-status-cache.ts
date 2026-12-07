@@ -3,13 +3,26 @@ import type { ApiResponse, SessionStatusData } from "@/types/api";
 let cachedSession: SessionStatusData | null = null;
 let cachedAtMs = 0;
 let inflightPromise: Promise<SessionStatusData | null> | null = null;
+const invalidationListeners = new Set<() => void>();
 
 const CACHE_TTL_MS = 10_000;
+
+export function subscribeSessionStatusInvalidation(
+  listener: () => void,
+): () => void {
+  invalidationListeners.add(listener);
+  return () => {
+    invalidationListeners.delete(listener);
+  };
+}
 
 export function invalidateSessionStatusCache(): void {
   cachedSession = null;
   cachedAtMs = 0;
   inflightPromise = null;
+  for (const listener of invalidationListeners) {
+    listener();
+  }
 }
 
 export function isRegisteredAuthenticatedSession(

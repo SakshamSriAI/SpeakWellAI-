@@ -88,13 +88,27 @@ export function getAdminSupabaseEnv(): AdminSupabaseEnv {
   };
 }
 
+const providerApiKeySchema = nonEmptySecretSchema
+  .min(8, "Provider API key appears too short.")
+  .refine(
+    (value) => !/\s/.test(value),
+    "Provider API key must not contain whitespace.",
+  )
+  .refine(
+    (value) =>
+      !/^(your[-_]|replace[-_]|changeme|example|test[-_]?placeholder|xxx)/i.test(
+        value,
+      ),
+    "Provider API key cannot be a placeholder value.",
+  );
+
 export function getDeepgramEnv(): { deepgramApiKey: string } {
   assertServerRuntime();
 
-  const parsed = nonEmptySecretSchema.safeParse(process.env.DEEPGRAM_API_KEY);
+  const parsed = providerApiKeySchema.safeParse(process.env.DEEPGRAM_API_KEY);
   if (!parsed.success) {
     throw new ConfigurationError(
-      "Speech-to-text configuration is incomplete or invalid. Verify DEEPGRAM_API_KEY in .env.local.",
+      "Speech-to-text configuration is incomplete or invalid. Verify DEEPGRAM_API_KEY in your environment.",
       {
         internalDetails: {
           failedKeys: ["DEEPGRAM_API_KEY"],
@@ -111,10 +125,10 @@ export function getDeepgramEnv(): { deepgramApiKey: string } {
 export function getGeminiEnv(): { geminiApiKey: string } {
   assertServerRuntime();
 
-  const parsed = nonEmptySecretSchema.safeParse(process.env.GEMINI_API_KEY);
+  const parsed = providerApiKeySchema.safeParse(process.env.GEMINI_API_KEY);
   if (!parsed.success) {
     throw new ConfigurationError(
-      "AI evaluation configuration is incomplete or invalid. Verify GEMINI_API_KEY in .env.local.",
+      "AI evaluation configuration is incomplete or invalid. Verify GEMINI_API_KEY in your environment.",
       {
         internalDetails: {
           failedKeys: ["GEMINI_API_KEY"],
@@ -184,8 +198,12 @@ export function inspectEnvConfig(): EnvInspectionResult {
     missingRequired,
     invalidRequired,
     integrations: {
-      deepgramConfigured: !isBlank(process.env.DEEPGRAM_API_KEY),
-      geminiConfigured: !isBlank(process.env.GEMINI_API_KEY),
+      deepgramConfigured: providerApiKeySchema.safeParse(
+        process.env.DEEPGRAM_API_KEY,
+      ).success,
+      geminiConfigured: providerApiKeySchema.safeParse(
+        process.env.GEMINI_API_KEY,
+      ).success,
     },
   };
 }

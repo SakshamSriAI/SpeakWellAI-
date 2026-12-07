@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { z } from "zod";
 import { createNextPracticeAttempt } from "@/lib/services/practice.service";
 import {
   handleApiError,
@@ -9,10 +10,11 @@ import { AppError, ConfigurationError, ERROR_CODES } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 import { enforceRateLimit } from "@/lib/utils/rate-limit";
 import { requireAuthenticatedRouteUser } from "@/lib/utils/route-auth";
+import { parseJsonBody } from "@/lib/validations/common";
 import type { CreatePracticeAttemptData } from "@/types/api";
 
 const ATTEMPT_CREATE_RATE_LIMIT = {
-  keyPrefix: "api:practice:attempts:post",
+  keyPrefix: "api:practice:session-attempts:post",
   limit: 30,
   windowMs: 60_000,
 } as const;
@@ -23,40 +25,25 @@ export async function POST(
 ) {
   const requestId = request.headers.get("x-request-id");
   let rateLimitHeaders: Record<string, string> | undefined;
-
-  const auth = await requireAuthenticatedRouteUser(
-    request,
-    "Authentication is required to create a practice attempt.",
-  );
+  let authContext: Awaited<ReturnType<typeof requireAuthenticatedRouteUser>>["context"];
 
   try {
     rateLimitHeaders = enforceRateLimit(request, ATTEMPT_CREATE_RATE_LIMIT).headers;
+    const auth = await requireAuthenticatedRouteUser(
+      request,
+      "Authentication is required to create a practice attempt.",
+    );
+    authContext = auth.context;
     if (auth.error || !auth.result) {
       throw auth.error;
     }
 
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch (error) {
-      throw new AppError(
-        ERROR_CODES.INVALID_JSON,
-        "Request body must be valid JSON.",
-        400,
-        { cause: error },
-      );
-    }
-
-    if (typeof rawBody !== "object" || rawBody === null || Array.isArray(rawBody)) {
-      throw new AppError(
-        ERROR_CODES.VALIDATION_ERROR,
-        "Request body must be a JSON object.",
-        400,
-      );
-    }
+    const bodyObj = await parseJsonBody(
+      request,
+      z.record(z.string(), z.unknown()),
+    );
 
     const { sessionId } = await routeContext.params;
-    const bodyObj = rawBody as Record<string, unknown>;
     if (bodyObj.sessionId !== undefined && bodyObj.sessionId !== sessionId) {
       throw new AppError(
         ERROR_CODES.VALIDATION_ERROR,
@@ -93,6 +80,6 @@ export async function POST(
       requestId,
       headers: rateLimitHeaders,
     });
-    return auth.context ? auth.context.applyToResponse(response) : response;
+    return authContext ? authContext.applyToResponse(response) : response;
   }
 }

@@ -393,7 +393,9 @@ export function FeedbackPanel({
           ) : (
             <section className="rounded-2xl border border-border-paper bg-bg-secondary/75 p-6">
               <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-ink-secondary uppercase">
-                DELIVERY SNAPSHOT (DEMO)
+                {analysis.isDemoData
+                  ? "DELIVERY SNAPSHOT (DEMO)"
+                  : "DELIVERY SNAPSHOT"}
               </span>
 
               <div className="mt-4 grid grid-cols-2 gap-3">

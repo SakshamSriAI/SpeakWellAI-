@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { invalidateSessionStatusCache } from "@/components/auth/session-status-cache";
+import { resetSessionClientCache } from "@/lib/practice/api-practice-service";
 import {
   DIFFICULTY_OPTIONS,
   LANGUAGE_OPTIONS,
@@ -91,6 +92,12 @@ export function ProfileView() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+
+  // Account deletion state
+  const [showDeletePanel, setShowDeletePanel] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Guest local preferences state
   const [guestLanguage, setGuestLanguage] = useState<LanguageMode>("en-IN");
@@ -270,10 +277,71 @@ export function ProfileView() {
     }
   };
 
+  const handleDeleteAccount = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (deletingAccount || !profile || profile.isAnonymous) return;
+
+    if (deleteConfirmText.trim() !== "DELETE") {
+      setDeleteError("Type DELETE in all caps to confirm account deletion.");
+      return;
+    }
+
+    setDeletingAccount(true);
+    setDeleteError(null);
+
+    try {
+      const res = await fetch("/api/account", {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: "DELETE" }),
+      });
+
+      const json = (await res.json()) as {
+        success: boolean;
+        error?: { message?: string };
+      };
+
+      if (!res.ok || !json.success) {
+        setDeleteError(
+          json.error?.message ??
+            "Unable to delete your account right now. Please try again.",
+        );
+        setDeletingAccount(false);
+        return;
+      }
+
+      resetSessionClientCache();
+      invalidateSessionStatusCache();
+      try {
+        sessionStorage.removeItem(CATEGORY_STORAGE_KEY);
+        sessionStorage.removeItem(LANGUAGE_STORAGE_KEY);
+        sessionStorage.removeItem(DIFFICULTY_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      router.push("/");
+      router.refresh();
+    } catch {
+      setDeleteError(
+        "Unable to reach the server right now. Please try again.",
+      );
+      setDeletingAccount(false);
+    }
+  };
+
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-14 font-mono text-xs text-ink-secondary sm:px-6 lg:px-8">
-        Loading your profile...
+      <div
+        className="mx-auto max-w-4xl space-y-6 px-4 py-12 sm:px-6 lg:px-8"
+        aria-label="Loading profile"
+      >
+        <div className="space-y-3">
+          <div className="h-3 w-32 animate-pulse rounded-full bg-border-paper" />
+          <div className="h-8 w-56 animate-pulse rounded-xl bg-border-paper" />
+        </div>
+        <div className="h-44 animate-pulse rounded-2xl border border-border-paper bg-surface/60" />
+        <div className="h-56 animate-pulse rounded-2xl border border-border-paper bg-surface/60" />
       </div>
     );
   }
@@ -648,6 +716,93 @@ export function ProfileView() {
                 </dd>
               </div>
             </dl>
+          </section>
+
+          {/* Data Privacy & Account Deletion */}
+          <section className="rounded-2xl border border-terracotta/35 bg-surface-elevated p-6 sm:p-8">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-terracotta uppercase">
+                  DATA &amp; ACCOUNT DELETION
+                </span>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-secondary">
+                  Deleting your account permanently removes your profile,
+                  speaking goals, practice sessions, transcripts, and AI
+                  evaluations. Raw voice audio is never stored by SpeakWellAI.
+                </p>
+              </div>
+
+              {!showDeletePanel && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleteConfirmText("");
+                    setShowDeletePanel(true);
+                  }}
+                  className="min-h-[40px] rounded-full border border-terracotta/50 bg-bg px-4 py-2 text-xs font-medium text-terracotta transition-colors hover:bg-terracotta/10 cursor-pointer"
+                >
+                  Delete Account
+                </button>
+              )}
+            </div>
+
+            {showDeletePanel && (
+              <form
+                onSubmit={(e) => void handleDeleteAccount(e)}
+                className="mt-5 space-y-4 border-t border-border-paper/70 pt-5"
+              >
+                {deleteError && (
+                  <div
+                    className="rounded-xl border border-terracotta/50 bg-terracotta/10 p-3 text-xs text-ink"
+                    role="alert"
+                  >
+                    {deleteError}
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="delete-account-confirm"
+                    className="block font-mono text-[11px] font-medium tracking-wider text-ink-secondary uppercase"
+                  >
+                    Type DELETE to confirm
+                  </label>
+                  <input
+                    id="delete-account-confirm"
+                    type="text"
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="DELETE"
+                    className="mt-1.5 w-full max-w-xs rounded-xl border border-border-paper bg-bg px-3.5 py-2 text-sm text-ink focus:border-terracotta focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={deletingAccount}
+                    className="min-h-[40px] rounded-full bg-terracotta px-5 py-2 text-xs font-medium text-[#F3EBDD] transition-opacity hover:opacity-95 disabled:opacity-60 cursor-pointer"
+                  >
+                    {deletingAccount
+                      ? "Deleting account..."
+                      : "Permanently Delete Account"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deletingAccount}
+                    onClick={() => {
+                      setShowDeletePanel(false);
+                      setDeleteConfirmText("");
+                      setDeleteError(null);
+                    }}
+                    className="min-h-[40px] rounded-full border border-border-paper bg-bg px-4 py-2 text-xs font-medium text-ink hover:border-olive cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
           </section>
         </div>
       ) : (

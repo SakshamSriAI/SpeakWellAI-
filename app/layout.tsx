@@ -31,9 +31,34 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SpeakWellAI — Speak with clarity, keep your voice",
+  metadataBase: new URL("https://speak-well-ai.vercel.app"),
+  title: {
+    default: "SpeakWellAI — Speak with clarity, keep your voice",
+    template: "%s | SpeakWellAI",
+  },
   description:
-    "A voice-first speaking coach helping Indian students and freshers express their thoughts clearly in interviews, college vivas, presentations, and everyday conversations.",
+    "A voice-first speaking coach helping Indian students and freshers express their thoughts clearly in technical interviews, HR interviews, college vivas, presentations, and everyday conversations.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "SpeakWellAI",
+    title: "SpeakWellAI — Speak with clarity, keep your voice",
+    description:
+      "A voice-first speaking coach helping Indian students and freshers express their thoughts clearly in interviews, college vivas, presentations, and everyday conversations.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SpeakWellAI — Speak with clarity, keep your voice",
+    description:
+      "Practise articulate speaking for interviews, college vivas, and presentations with AI-powered feedback.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 const themeInitScript = `

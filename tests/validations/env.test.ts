@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfigurationError, ERROR_CODES } from "@/lib/utils/errors";
 import {
   getAdminSupabaseEnv,
+  getDeepgramEnv,
+  getGeminiEnv,
   inspectEnvConfig,
   validatePhase1ServerEnv,
 } from "@/lib/validations/env";
@@ -185,5 +187,20 @@ describe("Environment validation", () => {
     expect(() => validatePhase1ServerEnv()).toThrow(
       /missing: SUPABASE_SERVICE_ROLE_KEY; invalid: NEXT_PUBLIC_SUPABASE_URL/,
     );
+  });
+
+  it("rejects placeholder, whitespace, or short AI provider keys", () => {
+    setValidPhase1Env();
+    process.env.DEEPGRAM_API_KEY = "your-deepgram-api-key";
+    process.env.GEMINI_API_KEY = "short";
+
+    expect(() => getDeepgramEnv()).toThrow(ConfigurationError);
+    expect(() => getGeminiEnv()).toThrow(ConfigurationError);
+
+    const inspection = inspectEnvConfig();
+    expect(inspection.integrations).toEqual({
+      deepgramConfigured: false,
+      geminiConfigured: false,
+    });
   });
 });

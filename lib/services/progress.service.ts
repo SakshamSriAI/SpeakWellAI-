@@ -683,7 +683,7 @@ export async function getUserProgressDashboard(
         .order("created_at", { ascending: false })
         .limit(1500),
       supabase
-        .from("user_profiles")
+        .from("profiles")
         .select("preferred_category")
         .eq("id", userId)
         .maybeSingle(),

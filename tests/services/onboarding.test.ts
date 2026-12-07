@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildOnboardingDraftFromProfile,
+  buildPersonalizedSummary,
   buildStepUpdatePayload,
   CATEGORY_OPTIONS,
   createInitialDraft,
   DIFFICULTY_OPTIONS,
+  inferResumeStepFromProfile,
   LANGUAGE_OPTIONS,
   MAX_SPEAKING_GOALS,
+  PROFESSION_OPTIONS,
   PROFICIENCY_OPTIONS,
   SPEAKING_GOAL_OPTIONS,
   toggleSpeakingGoal,
@@ -22,12 +25,25 @@ describe("Onboarding configuration and state helpers", () => {
       email: "aarav@example.com",
       isAnonymous: false,
       displayName: "Aarav Sharma",
+      profession: "College Student",
+      customProfession: null,
       preferredLanguage: "hinglish",
       preferredDifficulty: "intermediate",
       preferredCategory: "hr-interview",
       englishProficiencyLevel: "upper_intermediate",
-      speakingGoals: ["Interviews", "Storytelling"],
+      speakingGoals: ["Prepare for HR interviews", "Explain my thoughts more clearly"],
+      onboardingFollowupQa: [
+        {
+          id: "q1",
+          question: "What feels hardest?",
+          inputType: "chips",
+          answer: "Structuring answers",
+        },
+      ],
+      communicationChallenges: ["Structuring answers"],
+      personalizedSummary: "Focusing on HR interviews.",
       onboardingCompleted: false,
+      tutorialCompleted: false,
       createdAt: "2026-12-05T00:00:00Z",
       updatedAt: "2026-12-05T00:00:00Z",
     };
@@ -36,7 +52,19 @@ describe("Onboarding configuration and state helpers", () => {
 
     expect(draft).toEqual({
       displayName: "Aarav Sharma",
-      speakingGoals: ["Interviews", "Storytelling"],
+      profession: "College Student",
+      customProfession: "",
+      speakingGoals: ["Prepare for HR interviews", "Explain my thoughts more clearly"],
+      customGoal: "",
+      followupQa: [
+        {
+          id: "q1",
+          question: "What feels hardest?",
+          inputType: "chips",
+          answer: "Structuring answers",
+        },
+      ],
+      personalizedSummary: "Focusing on HR interviews.",
       preferredLanguage: "hinglish",
       englishProficiencyLevel: "upper_intermediate",
       preferredDifficulty: "intermediate",
@@ -47,22 +75,84 @@ describe("Onboarding configuration and state helpers", () => {
   it("supports goal selection, deselection, and enforces maximum 10 speaking goals", () => {
     let selected: string[] = [];
 
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < SPEAKING_GOAL_OPTIONS.length; i++) {
       selected = toggleSpeakingGoal(selected, SPEAKING_GOAL_OPTIONS[i]);
     }
+    selected = toggleSpeakingGoal(selected, "Extra Goal 1");
+    selected = toggleSpeakingGoal(selected, "Extra Goal 2");
 
     expect(selected).toHaveLength(MAX_SPEAKING_GOALS);
-    expect(selected).not.toContain(SPEAKING_GOAL_OPTIONS[10]);
-    expect(selected).not.toContain(SPEAKING_GOAL_OPTIONS[11]);
+    expect(selected).not.toContain("Extra Goal 1");
+    expect(selected).not.toContain("Extra Goal 2");
 
     // Deselect one goal and add another
     selected = toggleSpeakingGoal(selected, SPEAKING_GOAL_OPTIONS[0]);
     expect(selected).toHaveLength(9);
     expect(selected).not.toContain(SPEAKING_GOAL_OPTIONS[0]);
 
-    selected = toggleSpeakingGoal(selected, SPEAKING_GOAL_OPTIONS[10]);
+    selected = toggleSpeakingGoal(selected, "Extra Goal 1");
     expect(selected).toHaveLength(10);
-    expect(selected).toContain(SPEAKING_GOAL_OPTIONS[10]);
+    expect(selected).toContain("Extra Goal 1");
+  });
+
+  it("exposes profession options, personalized summary, and resume step inference", () => {
+    expect(PROFESSION_OPTIONS).toContain("College Student");
+    expect(PROFESSION_OPTIONS).toContain("Software Developer");
+    expect(PROFESSION_OPTIONS).toContain("Other");
+
+    const draft = {
+      ...createInitialDraft(),
+      profession: "Other",
+      customProfession: "Product Designer",
+      speakingGoals: ["Improve my presentation skills"],
+      followupQa: [
+        {
+          id: "q1",
+          question: "What feels hardest?",
+          inputType: "chips" as const,
+          answer: "Pacing during design reviews",
+        },
+      ],
+    };
+
+    const summary = buildPersonalizedSummary(draft);
+    expect(summary).toContain("product designer");
+    expect(summary).toContain("improve my presentation skills");
+    expect(summary).toContain("pacing during design reviews");
+
+    expect(
+      inferResumeStepFromProfile({
+        id: "u1",
+        email: null,
+        displayName: null,
+        isAnonymous: false,
+        preferredLanguage: "en-IN",
+        preferredDifficulty: "beginner",
+        preferredCategory: null,
+        englishProficiencyLevel: "intermediate",
+        speakingGoals: [],
+        onboardingCompleted: false,
+        createdAt: "",
+        updatedAt: "",
+      }),
+    ).toBe(1);
+    expect(
+      inferResumeStepFromProfile({
+        id: "u1",
+        email: null,
+        displayName: null,
+        isAnonymous: false,
+        profession: "Job Seeker",
+        preferredLanguage: "en-IN",
+        preferredDifficulty: "beginner",
+        preferredCategory: null,
+        englishProficiencyLevel: "intermediate",
+        speakingGoals: ["Prepare for HR interviews"],
+        onboardingCompleted: false,
+        createdAt: "",
+        updatedAt: "",
+      }),
+    ).toBe(3);
   });
 
   it("exposes exact backend enum values for language, proficiency, difficulty, and categories", () => {
@@ -87,11 +177,21 @@ describe("Onboarding configuration and state helpers", () => {
     ]);
   });
 
-  it("builds step payloads without setting onboardingCompleted until step 5", () => {
+  it("builds step payloads without setting onboardingCompleted until step 6", () => {
     const draft = {
       ...createInitialDraft(),
       displayName: "Meera",
-      speakingGoals: ["Presentations", "Public speaking"],
+      profession: "Working Professional",
+      speakingGoals: ["Improve my presentation skills"],
+      followupQa: [
+        {
+          id: "q1",
+          question: "Which situations matter most?",
+          inputType: "chips" as const,
+          answer: "Client demos",
+        },
+      ],
+      personalizedSummary: "Practicing crisp client demo storytelling.",
       preferredLanguage: "hi-IN" as const,
       englishProficiencyLevel: "advanced" as const,
       preferredDifficulty: "advanced" as const,
@@ -100,24 +200,65 @@ describe("Onboarding configuration and state helpers", () => {
 
     expect(buildStepUpdatePayload(1, draft)).toEqual({ displayName: "Meera" });
     expect(buildStepUpdatePayload(2, draft)).toEqual({
-      speakingGoals: ["Presentations", "Public speaking"],
+      profession: "Working Professional",
+      customProfession: null,
     });
     expect(buildStepUpdatePayload(3, draft)).toEqual({
-      preferredLanguage: "hi-IN",
-      englishProficiencyLevel: "advanced",
+      speakingGoals: ["Improve my presentation skills"],
+      preferredCategory: "presentation",
     });
     expect(buildStepUpdatePayload(4, draft)).toEqual({
-      preferredDifficulty: "advanced",
-      preferredCategory: "presentation",
+      onboardingFollowupQa: [
+        {
+          id: "q1",
+          question: "Which situations matter most?",
+          inputType: "chips",
+          answer: "Client demos",
+        },
+      ],
+      communicationChallenges: ["Client demos"],
     });
     expect(buildStepUpdatePayload(5, draft)).toEqual({
       displayName: "Meera",
-      speakingGoals: ["Presentations", "Public speaking"],
+      profession: "Working Professional",
+      customProfession: null,
+      speakingGoals: ["Improve my presentation skills"],
+      onboardingFollowupQa: [
+        {
+          id: "q1",
+          question: "Which situations matter most?",
+          inputType: "chips",
+          answer: "Client demos",
+        },
+      ],
+      communicationChallenges: ["Client demos"],
+      personalizedSummary: "Practicing crisp client demo storytelling.",
+      preferredLanguage: "hi-IN",
+      englishProficiencyLevel: "advanced",
+      preferredDifficulty: "advanced",
+      preferredCategory: "presentation",
+    });
+    expect(buildStepUpdatePayload(6, draft)).toEqual({
+      displayName: "Meera",
+      profession: "Working Professional",
+      customProfession: null,
+      speakingGoals: ["Improve my presentation skills"],
+      onboardingFollowupQa: [
+        {
+          id: "q1",
+          question: "Which situations matter most?",
+          inputType: "chips",
+          answer: "Client demos",
+        },
+      ],
+      communicationChallenges: ["Client demos"],
+      personalizedSummary: "Practicing crisp client demo storytelling.",
       preferredLanguage: "hi-IN",
       englishProficiencyLevel: "advanced",
       preferredDifficulty: "advanced",
       preferredCategory: "presentation",
       onboardingCompleted: true,
+      tutorialCompleted: true,
     });
   });
 });

@@ -47,6 +47,16 @@ export const speakingGoalsSchema = z
     "Duplicate speaking goals are not allowed.",
   );
 
+export const onboardingFollowupQaItemSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    question: z.string().trim().min(3).max(240),
+    inputType: z.enum(["chips", "text"]),
+    options: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
+    answer: z.string().trim().max(300),
+  })
+  .strict();
+
 export const profileUpdateSchema = z
   .object({
     display_name: z
@@ -62,6 +72,12 @@ export const profileUpdateSchema = z
     english_proficiency_level: englishProficiencyLevelSchema.nullable().optional(),
     speaking_goals: speakingGoalsSchema.optional(),
     onboarding_completed: z.boolean().optional(),
+    profession: z.string().trim().min(1).max(80).nullable().optional(),
+    custom_profession: z.string().trim().min(1).max(80).nullable().optional(),
+    onboarding_followup_qa: z.array(onboardingFollowupQaItemSchema).max(6).optional(),
+    communication_challenges: speakingGoalsSchema.optional(),
+    personalized_summary: z.string().trim().min(1).max(600).nullable().optional(),
+    tutorial_completed: z.boolean().optional(),
   })
   .strict();
 

@@ -36,6 +36,8 @@ import {
 } from "@/lib/validations/transcription";
 import type { TranscriptionResultData } from "@/types/api";
 
+export const maxDuration = 60;
+
 const TRANSCRIPTION_RATE_LIMIT = {
   keyPrefix: "api:transcription:post",
   limit: 15,

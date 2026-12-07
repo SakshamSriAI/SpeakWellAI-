@@ -8,10 +8,12 @@ import {
   sanitizeRequestId,
   successResponse,
 } from "@/lib/utils/api-response";
-import { AppError, ConfigurationError, ERROR_CODES } from "@/lib/utils/errors";
+import { ConfigurationError } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 import { enforceRateLimit } from "@/lib/utils/rate-limit";
 import { requireAuthenticatedRouteUser } from "@/lib/utils/route-auth";
+import { parseJsonBody } from "@/lib/validations/common";
+import { createPracticeSessionBodySchema } from "@/lib/validations/practice";
 import type { PracticeSessionHistoryData } from "@/types/api";
 
 const SESSIONS_GET_RATE_LIMIT = {
@@ -29,14 +31,15 @@ const SESSIONS_POST_RATE_LIMIT = {
 export async function GET(request: NextRequest) {
   const requestId = request.headers.get("x-request-id");
   let rateLimitHeaders: Record<string, string> | undefined;
-
-  const auth = await requireAuthenticatedRouteUser(
-    request,
-    "Authentication is required to view practice sessions.",
-  );
+  let authContext: Awaited<ReturnType<typeof requireAuthenticatedRouteUser>>["context"];
 
   try {
     rateLimitHeaders = enforceRateLimit(request, SESSIONS_GET_RATE_LIMIT).headers;
+    const auth = await requireAuthenticatedRouteUser(
+      request,
+      "Authentication is required to view practice sessions.",
+    );
+    authContext = auth.context;
     if (auth.error || !auth.result) {
       throw auth.error;
     }
@@ -79,36 +82,27 @@ export async function GET(request: NextRequest) {
       requestId,
       headers: rateLimitHeaders,
     });
-    return auth.context ? auth.context.applyToResponse(response) : response;
+    return authContext ? authContext.applyToResponse(response) : response;
   }
 }
 
 export async function POST(request: NextRequest) {
   const requestId = request.headers.get("x-request-id");
   let rateLimitHeaders: Record<string, string> | undefined;
-
-  const auth = await requireAuthenticatedRouteUser(
-    request,
-    "Authentication is required to create a practice session.",
-  );
+  let authContext: Awaited<ReturnType<typeof requireAuthenticatedRouteUser>>["context"];
 
   try {
     rateLimitHeaders = enforceRateLimit(request, SESSIONS_POST_RATE_LIMIT).headers;
+    const auth = await requireAuthenticatedRouteUser(
+      request,
+      "Authentication is required to create a practice session.",
+    );
+    authContext = auth.context;
     if (auth.error || !auth.result) {
       throw auth.error;
     }
 
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch (error) {
-      throw new AppError(
-        ERROR_CODES.INVALID_JSON,
-        "Request body must be valid JSON.",
-        400,
-        { cause: error },
-      );
-    }
+    const rawBody = await parseJsonBody(request, createPracticeSessionBodySchema);
 
     const data = await startPracticeSession(
       auth.result.context.supabase,
@@ -134,6 +128,6 @@ export async function POST(request: NextRequest) {
       requestId,
       headers: rateLimitHeaders,
     });
-    return auth.context ? auth.context.applyToResponse(response) : response;
+    return authContext ? authContext.applyToResponse(response) : response;
   }
 }
